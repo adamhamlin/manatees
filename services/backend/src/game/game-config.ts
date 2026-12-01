@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import { appConfiguration, type GameSettings } from '@manatees/shared/types';
+import { configuration, type GameSettings } from '@manatees/shared/types';
 import pluralize from 'pluralize';
 import { capitalize } from 'radashi';
 
@@ -42,8 +42,8 @@ export class GameConfig {
     return {
       gameName,
       deckIds: [],
-      handSize: appConfiguration.game.hand.size.default,
-      winningScore: appConfiguration.game.winningScore.default,
+      handSize: configuration.game.hand.size.default,
+      winningScore: configuration.game.winningScore.default,
     };
   }
 }

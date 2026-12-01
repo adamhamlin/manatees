@@ -8,10 +8,9 @@ export function connectToGame(
   onOpen?: () => void,
   onClose?: () => void
 ): WebSocket {
-  const wsProtocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-  const socket = new WebSocket(
-    `${wsProtocol}://${window.location.host}${environment.apiUrl}/game/${encodeURIComponent(gameId)}`
-  );
+  const url = new URL(`/game/${encodeURIComponent(gameId)}`, environment.apiUrl);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  const socket = new WebSocket(url);
 
   socket.addEventListener('open', () => {
     onOpen?.();

@@ -2,7 +2,7 @@
 	import { page } from '$app/state';
 	import { getContext, onDestroy, onMount } from 'svelte';
 	import { Check, EllipsisVertical, Pencil, X } from 'lucide-svelte';
-	import { appConfiguration } from '@manatees/shared/types';
+	import { configuration } from '@manatees/shared/types';
 	import { assertCondition, assertDefined } from '@manatees/shared/utils/misc.utils';
 
 	import { apiClient } from '$lib/api/api-client';
@@ -63,7 +63,7 @@
 		if (
 			gameSession.state.isGameStarted &&
 			player.isHuman &&
-			humanPlayerCount - 1 < appConfiguration.game.players.minHumanPlayers
+				humanPlayerCount - 1 < configuration.game.players.minHumanPlayers
 		) {
 			playerToRemove = {
 				id: playerId,
@@ -445,7 +445,7 @@
 		width: 100vw;
 		margin-left: calc(50% - 50vw);
 		padding-left: calc(16rem + 0.55rem);
-		padding-right: 2rem;
+		padding-right: max(2rem, calc((100vw - 76rem) / 2));
 	}
 
 	.eyebrow {

@@ -10,8 +10,27 @@ module.exports = {
   rules: {
     // SvelteKit virtual modules aren't resolvable on disk
     'import/no-unresolved': ['error', { ignore: ['^\\$app/'] }],
+    'no-restricted-properties': [
+      'error',
+      { object: 'process', property: 'env', message: 'Use the shared configuration instead.' },
+    ],
+    'no-restricted-syntax': [
+      'error',
+      {
+        selector:
+          "MemberExpression[object.property.name='process'][property.name='env'], MemberExpression[object.property.value='process'][property.value='env'], MemberExpression[object.property.name='process'][property.value='env'], MemberExpression[object.property.value='process'][property.name='env']",
+        message: 'Use the shared configuration instead.',
+      },
+    ],
   },
   overrides: [
+    {
+      files: ['services/shared/src/utils/configuration.ts'],
+      rules: {
+        'no-restricted-properties': 'off',
+        'no-restricted-syntax': 'off',
+      },
+    },
     {
       files: ['**/__tests__/**'],
       plugins: ['jest'],

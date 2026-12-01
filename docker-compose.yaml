@@ -17,11 +17,43 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./services/db/postgres-init.sh:/docker-entrypoint-initdb.d/init.sh
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${APP_DB}"']
       start_period: 30s
-      start_interval: 1s
+      start_interval: 2s
       interval: 30s
       timeout: 5s
       retries: 5
+
+  server:
+    image: manatees-server
+    build:
+      context: .
+      dockerfile: services/backend/Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://fallon:${PGPASSWORD}@db:5432/manatees?schema=app
+    command: sh -c 'npx prisma migrate deploy --schema services/backend/prisma/schema.prisma && npm start --workspace @manatees/backend'
+    ports:
+      - '3456:3456'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: manatees-frontend
+    build:
+      context: .
+      dockerfile: services/frontend/Dockerfile
+      args:
+        MANATEES_API_URL: ${MANATEES_API_URL:?Set MANATEES_API_URL in .env}
+        MANATEES_APP_URL: ${MANATEES_APP_URL:?Set MANATEES_APP_URL in .env}
+        MANATEES_ALLOW_DEV_LOGINS: ${MANATEES_ALLOW_DEV_LOGINS:-false}
+    environment:
+      ORIGIN: ${MANATEES_APP_URL:?Set MANATEES_APP_URL in .env}
+    ports:
+      - '5173:5173'
+    depends_on:
+      - server
+
 volumes:
   pgdata:

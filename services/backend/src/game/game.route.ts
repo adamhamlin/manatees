@@ -1,4 +1,5 @@
 import { gameSettingsSchema, gameIdSchema, gameSummarySchema, userIdSchema } from '@manatees/shared/types';
+import { configuration } from '@manatees/shared/utils/configuration';
 import { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { FastifyInstance } from 'super-simple-fastify-server';
 import { z } from 'zod';
@@ -45,6 +46,9 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
       'Cache-Control': 'no-cache, no-transform',
       Connection: 'keep-alive',
       'X-Accel-Buffering': 'no',
+      'Access-Control-Allow-Origin': configuration.server.frontendOrigin,
+      'Access-Control-Allow-Credentials': 'true',
+      Vary: 'Origin',
     });
     res.write('retry: 3000\n\n');
 

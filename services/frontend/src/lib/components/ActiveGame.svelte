@@ -5,6 +5,7 @@
 	import { apiClient } from '$lib/api/api-client';
 	import ManateeLogo from '$lib/components/ManateeLogo.svelte';
 	import PlayingCard from '$lib/components/PlayingCard.svelte';
+	import { formatBlackCardText } from '$lib/game/card-format';
 	import type { ActiveGameState } from '$lib/game/active-game.types';
 
 	type Props = {
@@ -52,7 +53,7 @@
 		Boolean(currentUser && (hasSubmittedLocally || gameState.submittedPlayerIds.includes(currentUser.id)))
 	);
 	const pickCount = $derived(gameState.blackCard?.pickCount ?? 0);
-	const blackCardText = $derived(gameState.blackCard?.content.replace(/_+/g, '_______') ?? '');
+	const blackCardText = $derived(gameState.blackCard ? formatBlackCardText(gameState.blackCard.content) : '');
 	const canSubmitCards = $derived(
 		Boolean(gameState.blackCard && selectedCardIds.length === gameState.blackCard.pickCount && !hasSubmitted)
 	);

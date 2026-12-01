@@ -1,4 +1,5 @@
 import type { GameId, GameSettings, GameSummary, UserId } from '@manatees/shared/types';
+import { configuration } from '@manatees/shared/utils/public-configuration';
 
 import {
   GameAdminActionForbiddenError,
@@ -12,7 +13,6 @@ import { emitGamesChanged, gameEventChannel, GameEvents } from './events/event.i
 import { Game } from './game';
 import { GameRepository } from './game.repository';
 import { GameAdminAction } from './game.types';
-import { configuration } from '../config/app.config';
 import { Player } from './player/player';
 import { User } from '../user/user';
 import { NonHumanPlayer } from './player/player.non-human';

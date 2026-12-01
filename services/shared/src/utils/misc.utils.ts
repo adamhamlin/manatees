@@ -11,9 +11,3 @@ export function assertCondition(condition: unknown, message?: string): asserts c
     throw new Error(`Expected condition to be truthy${message ? `: ${message}` : ''}`);
   }
 }
-
-export function getEnvVarValueOrThrow(varName: string): string {
-  const val = process.env[varName];
-  assertCondition(val, `${varName} must be set in environment`);
-  return val;
-}

@@ -1,10 +1,10 @@
 import type { GameId, GameSettings, GameSnapshot, GameSummary, UserId } from '@manatees/shared/types';
 import { assertDefined } from '@manatees/shared/utils/misc.utils';
+import { configuration } from '@manatees/shared/utils/public-configuration';
 import type { FastifyBaseLogger } from 'fastify';
 
 import { GameConstraintViolationError } from '@common/utils/errors';
 import { LOGGER } from '@common/utils/logger';
-import { configuration } from '@config/app.config';
 
 import { emitGamesChanged, gameEventChannel, GameEvents } from './events/event.internal';
 import { GameConfig } from './game-config';

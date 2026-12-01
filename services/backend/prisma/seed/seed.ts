@@ -11,14 +11,15 @@ type DeckJson = {
   white: Array<{ text: string }>;
   black: Array<{ text: string; pick: number }>;
   official: boolean;
+  createdBy?: string | null;
 };
 
 // NOTE: File downloaded from https://crhallberg.com/cah/
 const SOURCE_FILE = path.resolve(__dirname, 'cah-cards.json');
 
-export async function seed(prisma: PrismaClient): Promise<void> {
+export async function seed(prisma: PrismaClient, sourceFile = SOURCE_FILE): Promise<void> {
   const streamChain = chain([
-    fs.createReadStream(SOURCE_FILE, { encoding: 'utf8' }),
+    fs.createReadStream(sourceFile, { encoding: 'utf8' }),
     withParser(),
     (parsed: { value: DeckJson }) => parsed.value,
   ]);
@@ -31,9 +32,10 @@ export async function seed(prisma: PrismaClient): Promise<void> {
 async function seedDeck(prisma: PrismaClient, deck: DeckJson): Promise<void> {
   const res = await prisma.deck.create({
     data: {
-      name: deck.name.replace(/^CAH:? /, ''),
+      name: deck.official ? deck.name.replace(/^CAH:? /, '') : deck.name,
       watermark: deck.watermark,
-      type: 'official',
+      type: deck.official ? 'official' : 'custom',
+      createdBy: deck.createdBy ?? null,
       whiteCards: {
         createMany: {
           skipDuplicates: true,

@@ -1,9 +1,11 @@
 import { userWithProfileSchema } from '@manatees/shared/types';
+import { configuration } from '@manatees/shared/utils/configuration';
 import { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { FastifyInstance } from 'super-simple-fastify-server';
 import { z } from 'zod';
 
 import { AuthService } from '@auth/auth.service';
+import { sessionCookieOptions } from '@auth/auth.utils';
 import { getZodResponseSchema, zodSuccessResponseSchema } from '@common/utils/utils';
 
 import { UserService } from './user.service';
@@ -50,8 +52,12 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
         response: zodSuccessResponseSchema,
       },
     },
-    async (request, _reply) => {
+    async (request, reply) => {
       await AuthService.getInstance().invalidateToken(request.auth.tokenHash);
+      reply.clearCookie(
+        AuthService.getCredentialName(),
+        sessionCookieOptions(configuration.auth.identityProviders.google.redirectUri)
+      );
       return { success: true };
     }
   );

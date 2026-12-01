@@ -2,6 +2,9 @@
 dist/
 !dist/.npmignore
 
+# VSCode
+.vscode/settings.json
+
 # Coverage
 coverage/
 
@@ -16,3 +19,6 @@ node_modules/
 
 # Env file
 .env
+
+# Database backups
+/db/backups/

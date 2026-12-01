@@ -10,14 +10,10 @@
   <text x="276" y="264" fill="#202a2b" font-family="Arial, Helvetica, sans-serif" font-size="118" font-weight="800" text-anchor="middle">M</text>
   <style>
     g > path:first-child {
-      fill: #e8eff7;
-      stroke: #202a2b;
-      stroke-width: 35;
-      stroke-linejoin: round;
-      paint-order: fill;
+      fill: #202a2b;
     }
     g > path:not(:first-child) {
-      fill: #e8eff7;
+      fill: #202a2b;
     }
   </style>
 </svg>

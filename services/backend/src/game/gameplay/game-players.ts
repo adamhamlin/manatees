@@ -1,7 +1,7 @@
 import type { ServerGameEvent, UserId } from '@manatees/shared/types';
+import { configuration } from '@manatees/shared/utils/public-configuration';
 
 import { GameConstraintViolationError, PlayerNotFoundError } from '@common/utils/errors';
-import { configuration } from '@config/app.config';
 
 import { PlayerMap } from '../game.types';
 import { Player } from '../player/player';

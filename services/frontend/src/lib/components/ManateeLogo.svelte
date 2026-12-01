@@ -35,15 +35,11 @@
 	}
 
 	.manatee-logo g > path:first-child {
-		fill: var(--manatee-belly-color, #e8eff7);
-		stroke: currentColor;
-		stroke-width: 35;
-		stroke-linejoin: round;
-		paint-order: fill;
+		fill: currentColor;
 	}
 
 	.manatee-logo .face-detail {
-		fill: var(--manatee-belly-color, #e8eff7);
+		fill: currentColor;
 	}
 
 	.black-card-logo g > path:first-child {

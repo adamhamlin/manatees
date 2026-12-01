@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 const cardPunctuation = /\p{P}$/u;
-const consecutiveBlanksPattern = /_{2,}/;
 const blankCount = (content: string): number => (content.match(/_/g) ?? []).length;
 
 const cardContentSchema = z
@@ -26,10 +25,7 @@ export const whiteCardInputSchema = z.strictObject({ content: cardContentSchema 
 export const blackCardInputSchema = z
   .strictObject({
     content: cardContentSchema
-      .refine(
-        (content) => !consecutiveBlanksPattern.test(content),
-        'Use a single underscore for each blank; consecutive underscores are not allowed.'
-      )
+      .transform((content) => content.replace(/_{2,}/g, '_'))
       .refine((content) => !/\b(?:a|an|the) _/i.test(content), 'Do not put an article before a blank.'),
     pickCount: z.number().int().min(1),
   })

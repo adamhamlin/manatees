@@ -1,6 +1,7 @@
 # Ignore artifacts:
 dist
 coverage
+**/build/
 **/.svelte-kit
 
 # Ignore changelog since auto-updated by standard-version

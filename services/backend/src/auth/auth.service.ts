@@ -1,4 +1,4 @@
-import { getEnvVarValueOrThrow } from '@manatees/shared/utils/misc.utils';
+import { configuration } from '@manatees/shared/utils/configuration';
 import dayjs from 'dayjs';
 import { FastifyBaseLogger, FastifyRequest } from 'fastify';
 import * as oidc from 'openid-client';
@@ -13,11 +13,11 @@ import { UserService } from '../user/user.service';
 export type GoogleLoginTransaction = { state: string; nonce: string; codeVerifier: string };
 
 export class AuthService {
-  static readonly #USER_SESSION_TOKEN_NAME = 'MANATEES_USER_SESSION_TOKEN';
+  static readonly #USER_SESSION_TOKEN_NAME = configuration.auth.credentialName;
   static readonly #USER_SESSION_TOKEN_MAX_AGE_SECONDS = 4 * 60 * 60; // 4 hours
-  static readonly #GOOGLE_CLIENT_ID = getEnvVarValueOrThrow('GOOGLE_CLIENT_ID');
-  static readonly #GOOGLE_CLIENT_SECRET = getEnvVarValueOrThrow('GOOGLE_CLIENT_SECRET');
-  static readonly #GOOGLE_REDIRECT_URI = getEnvVarValueOrThrow('GOOGLE_REDIRECT_URI');
+  static readonly #GOOGLE_CLIENT_ID = configuration.auth.identityProviders.google.clientId;
+  static readonly #GOOGLE_CLIENT_SECRET = configuration.auth.identityProviders.google.clientSecret;
+  static readonly #GOOGLE_REDIRECT_URI = configuration.auth.identityProviders.google.redirectUri;
 
   static #instance: AuthService | undefined;
 
@@ -57,7 +57,7 @@ export class AuthService {
       codeVerifier: oidc.randomPKCECodeVerifier(),
     };
     const url = oidc.buildAuthorizationUrl(config, {
-      redirect_uri: getEnvVarValueOrThrow('GOOGLE_REDIRECT_URI'),
+      redirect_uri: configuration.auth.identityProviders.google.redirectUri,
       scope: 'openid email profile',
       state: transaction.state,
       nonce: transaction.nonce,

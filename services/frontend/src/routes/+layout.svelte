@@ -5,9 +5,7 @@
 	import { onMount, setContext } from 'svelte';
 	import { match } from 'ts-pattern';
 	import { clearCurrentUser, currentUser, getCurrentUser } from '$lib/utils/current-user.utils';
-	import { hasSessionToken } from '$lib/utils/session-utils';
 	import { apiClient } from '$lib/api/api-client';
-	import { environment } from '$lib/environment';
 	import ErrorToasts from '$lib/components/ErrorToasts.svelte';
 
 	let { children } = $props();
@@ -25,7 +23,7 @@
 	let isLeavingGame = $state(false);
 	let leaveError = $state('');
 	let currentUserInitial = $derived(($currentUser?.displayName ?? $currentUser?.name)?.charAt(0).toUpperCase() ?? '?');
-	let isLoggedIn = $state(hasSessionToken());
+	let isLoggedIn = $derived(Boolean($currentUser));
 	let gameId = $derived(page.params.gameId);
 
 	function requestNavigation(event: MouseEvent, destination: Exclude<HeaderAction, 'logout'>): void {
@@ -94,15 +92,6 @@
 		}
 	}
 
-	async function refreshUserInitial(): Promise<void> {
-		if (!hasSessionToken()) {
-			clearCurrentUser();
-			return;
-		}
-
-		await getCurrentUser();
-	}
-
 	afterNavigate(({ to }) => {
 		if (typeof window === 'undefined') {
 			return;
@@ -110,16 +99,13 @@
 
 		const target = to?.url.pathname ?? window.location.pathname;
 		const isPublicPath = target === '/' || target === '/login';
-		const loggedIn = hasSessionToken();
-		isLoggedIn = loggedIn;
-		if (!loggedIn && !isPublicPath) {
-			const search = to?.url.search ?? window.location.search;
-			const redirectTo = `${target}${search}`;
-			window.location.replace(`/login?redirectTo=${encodeURIComponent(redirectTo)}`);
-		}
-		if (loggedIn) {
-			void refreshUserInitial();
-		}
+		void getCurrentUser().then((user) => {
+			if (!user && !isPublicPath && window.location.pathname === target) {
+				const search = to?.url.search ?? window.location.search;
+				const redirectTo = `${target}${search}`;
+				window.location.replace(`/login?redirectTo=${encodeURIComponent(redirectTo)}`);
+			}
+		});
 	});
 
 	onMount(() => {
@@ -135,11 +121,6 @@
 		};
 
 		window.addEventListener('click', handleClickOutside);
-		if (hasSessionToken()) {
-			isLoggedIn = true;
-			// Don't need to/can't wait the refresh here
-			void refreshUserInitial();
-		}
 
 		return () => {
 			window.removeEventListener('click', handleClickOutside);
@@ -156,9 +137,7 @@
 		} catch {
 			// ignore backend logout failures and still log the user out locally
 		}
-		document.cookie = `${environment.apiAuthCookieName}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; SameSite=Lax`;
 		clearCurrentUser();
-		isLoggedIn = false;
 		isProfileMenuOpen = false;
 		window.location.assign('/login');
 	}

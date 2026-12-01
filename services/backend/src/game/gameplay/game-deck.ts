@@ -1,8 +1,8 @@
+import { configuration } from '@manatees/shared/utils/public-configuration';
 import { BlackCard, Deck, WhiteCard } from '@prisma/client';
 
 import { CardsService } from '@cards/cards.service';
 import { DeckExhaustedError, GameConstraintViolationError } from '@common/utils/errors';
-import { configuration } from '@config/app.config';
 
 import { GamePlayers } from './game-players';
 

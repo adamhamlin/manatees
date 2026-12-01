@@ -1,5 +1,4 @@
-import type { CookieSerializeOptions } from '@fastify/cookie';
-import { getEnvVarValueOrThrow } from '@manatees/shared/utils/misc.utils';
+import { configuration } from '@manatees/shared/utils/configuration';
 import { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { FastifyInstance } from 'super-simple-fastify-server';
 import { z } from 'zod';
@@ -7,23 +6,12 @@ import { z } from 'zod';
 import { UnauthorizedError } from '@common/utils/errors';
 
 import { AuthService, type GoogleLoginTransaction } from './auth.service';
+import { safeRedirectPath, sessionCookieOptions, transactionCookieOptions } from './auth.utils';
 
 const LOGIN_TRANSACTION_COOKIE = 'MANATEES_GOOGLE_LOGIN';
 const LOGIN_TRANSACTION_MAX_AGE_SECONDS = 10 * 60;
-const DEFAULT_REDIRECT = '/lobby';
 
 type StoredTransaction = GoogleLoginTransaction & { redirectTo: string };
-
-/** Only allow same-origin relative paths to avoid open redirects. */
-function safeRedirectPath(value: string | undefined): string {
-  return value && /^\/(?![/\\])/.test(value) ? value : DEFAULT_REDIRECT;
-}
-
-function cookieOptions(maxAge: number): CookieSerializeOptions {
-  const isHttps = new URL(getEnvVarValueOrThrow('GOOGLE_REDIRECT_URI')).protocol === 'https:';
-  // Lax so the cookies are sent on Google's top-level redirect back to us
-  return { path: '/', httpOnly: true, sameSite: 'lax', secure: isHttps, maxAge };
-}
 
 export async function authRoutes(app: FastifyInstance): Promise<void> {
   /**
@@ -40,7 +28,10 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         reply.setCookie(
           LOGIN_TRANSACTION_COOKIE,
           Buffer.from(JSON.stringify(stored)).toString('base64url'),
-          cookieOptions(LOGIN_TRANSACTION_MAX_AGE_SECONDS)
+          transactionCookieOptions(
+            configuration.auth.identityProviders.google.redirectUri,
+            LOGIN_TRANSACTION_MAX_AGE_SECONDS
+          )
         );
         return reply.redirect(url);
       }
@@ -83,12 +74,14 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
 
     const { cookieName, expiresAt, maxAgeSeconds } = authService.getSessionInfo();
     const token = await app.generateAuthToken({ userId: user.id, expiresAt });
-    // Not httpOnly: the frontend checks for this cookie's presence to detect a session
-    reply.setCookie(cookieName, token, { ...cookieOptions(maxAgeSeconds), httpOnly: false });
-    return reply.redirect(safeRedirectPath(stored.redirectTo));
+    reply.setCookie(cookieName, token, {
+      ...sessionCookieOptions(configuration.auth.identityProviders.google.redirectUri),
+      maxAge: maxAgeSeconds,
+    });
+    return reply.redirect(new URL(safeRedirectPath(stored.redirectTo), configuration.server.frontendOrigin).href);
   });
 
-  if (process.env.MANATEES_ALLOW_DEV_LOGINS === 'true') {
+  if (configuration.auth.allowDevLogins) {
     app.log.warn('MANATEES_ALLOW_DEV_LOGINS is enabled: POST /auth/dev-login skips Google sign-in');
     app.withTypeProvider<ZodTypeProvider>().post(
       '/auth/dev-login',
@@ -103,7 +96,10 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
 
         const { cookieName, expiresAt, maxAgeSeconds } = authService.getSessionInfo();
         const token = await app.generateAuthToken({ userId: user.id, expiresAt });
-        reply.setCookie(cookieName, token, { ...cookieOptions(maxAgeSeconds), httpOnly: false });
+        reply.setCookie(cookieName, token, {
+          ...sessionCookieOptions(configuration.auth.identityProviders.google.redirectUri),
+          maxAge: maxAgeSeconds,
+        });
         return { redirectTo: safeRedirectPath(request.body.redirectTo) };
       }
     );
