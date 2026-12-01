@@ -1,26 +1,8 @@
 import { z } from 'zod';
 
-const naturalNumberSchema = z.number().int().nonnegative();
+import { configuration } from '../utils/public-configuration';
 
-export const appConfiguration = {
-  game: {
-    global: {
-      maxGames: 10,
-    },
-    players: {
-      minHumanPlayers: 3,
-      maxPlayers: 12,
-    },
-    hand: {
-      size: { min: 4, max: 20, default: 10 },
-    },
-    deck: {
-      minWhiteCardsPerPlayer: 32,
-      minBlackCardsPerPlayer: 12,
-    },
-    winningScore: { min: 1, max: 30, default: 7 },
-  },
-};
+const naturalNumberSchema = z.number().int().nonnegative();
 
 export const gameIdSchema = z.uuid();
 export const userIdSchema = z.string();
@@ -62,10 +44,8 @@ export const whiteCardSchema = z.object({
 export const gameSettingsSchema = z.strictObject({
   gameName: z.string().trim().min(1),
   deckIds: z.array(z.number().int()),
-  winningScore: naturalNumberSchema
-    .min(appConfiguration.game.winningScore.min)
-    .max(appConfiguration.game.winningScore.max),
-  handSize: naturalNumberSchema.min(appConfiguration.game.hand.size.min).max(appConfiguration.game.hand.size.max),
+  winningScore: naturalNumberSchema.min(configuration.game.winningScore.min).max(configuration.game.winningScore.max),
+  handSize: naturalNumberSchema.min(configuration.game.hand.size.min).max(configuration.game.hand.size.max),
 });
 
 export const deckSearchHitSchema = z.strictObject({

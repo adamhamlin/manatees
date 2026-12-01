@@ -2,7 +2,6 @@ export {
   deckSearchHitSchema,
   gameCancelledReasonSchema,
   gameIdSchema,
-  appConfiguration,
   gameSettingsSchema,
   gameSnapshotSchema,
   gameSummarySchema,
@@ -16,6 +15,7 @@ export {
   userSchema,
   whiteCardSchema,
 } from './game.schemas';
+export { configuration } from '../utils/public-configuration';
 export type {
   BlackCard,
   DeckSearchHit,

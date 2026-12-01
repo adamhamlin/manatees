@@ -1,9 +1,7 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { apiClient } from '$lib/api/api-client';
 	import { environment } from '$lib/environment';
-	import { hasSessionToken } from '$lib/utils/session-utils';
 
 	const redirectTo = $derived(page.url.searchParams.get('redirectTo') ?? '/lobby');
 
@@ -19,17 +17,13 @@
 		}
 	}
 
-	if (hasSessionToken()) {
-		// svelte-ignore state_referenced_locally
-		goto(redirectTo);
-	}
 </script>
 
 <main class="login-page">
 	<section class="login-panel">
 		<h1>Log in</h1>
 		<!-- Plain link (not goto): the backend redirects the browser to Google -->
-		<a class="button" href={`/auth/google?redirectTo=${encodeURIComponent(redirectTo)}`}>
+		<a class="button" href={`${environment.apiUrl}/auth/google?redirectTo=${encodeURIComponent(redirectTo)}`}>
 			Sign in with Google
 		</a>
 		{#if environment.allowDevLogins}

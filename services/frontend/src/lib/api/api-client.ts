@@ -30,6 +30,7 @@ export type ApiResult<T> = { data: T; success: true } | { success: false; error:
 type RequestBaseOptions = Omit<RequestInit, 'method' | 'body'> & {
   urlPath: string;
   failureMessagePrefix?: string;
+  silentUnauthorized?: boolean;
 };
 
 type RequestOptions =
@@ -65,7 +66,7 @@ class ApiClient {
   }
 
   getCurrentUser(): Promise<ApiResult<UserWithProfile>> {
-    return this.request({ urlPath: '/user/self', method: 'GET' });
+    return this.request({ urlPath: '/user/self', method: 'GET', silentUnauthorized: true });
   }
 
   updateUserProfile(updates: { displayName?: string | null }): Promise<ApiResult<UserWithProfile>> {
@@ -277,7 +278,7 @@ class ApiClient {
   }
 
   private async request<T>(options: RequestOptions): Promise<ApiResult<T>> {
-    const { urlPath, failureMessagePrefix, ...requestInit } = options;
+    const { urlPath, failureMessagePrefix, silentUnauthorized, ...requestInit } = options;
     const url = `${environment.apiUrl}${urlPath}`;
 
     try {
@@ -286,8 +287,12 @@ class ApiClient {
         ...requestInit,
       });
 
-      if (response.status === 401) {
+      if (response.status === 401 && !silentUnauthorized) {
         redirectToLogin();
+      }
+
+      if (response.status === 401 && silentUnauthorized) {
+        return { success: false, error: { statusCode: 401, message: 'Not authenticated' } };
       }
 
       if (response.ok) {

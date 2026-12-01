@@ -17,10 +17,11 @@
     "prepare": "husky",
     "_lint": "eslint --fix",
     "_lint:check": "eslint",
+    "_lint:svelte-env": "eslint --no-eslintrc --config .eslintrc.svelte.cjs 'services/**/*.svelte'",
     "_format": " prettier --write --ignore-unknown",
     "_format:check": "prettier --check --ignore-unknown",
     "fix": "npm run _format . && npm run _lint .",
-    "check": "npm run _lint:check . && npm run _format:check ."
+    "check": "npm run _lint:check . && npm run _lint:svelte-env && npm run _format:check ."
   },
   "lint-staged": {
     "*.ts": "npm run _lint -- --cache",
@@ -31,6 +32,7 @@
     "eslint-import-resolver-typescript": "^3.5.2",
     "husky": "^9.1.7",
     "lint-staged": "^16.2.7",
+    "svelte-eslint-parser": "^1.10.1",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   }

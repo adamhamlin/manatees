@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 
-	import { appConfiguration, type GameSummary } from '@manatees/shared/types';
+	import { configuration, type GameSummary } from '@manatees/shared/types';
 	import { apiClient } from '$lib/api/api-client';
 	import ManateeLogo from '$lib/components/ManateeLogo.svelte';
 	import { environment } from '$lib/environment';
@@ -10,7 +10,7 @@
 	let games = $state<GameSummary[]>([]);
 	let gamesError = $state('');
 	let hasLoadedGames = $state(false);
-	const isAtGameLimit = $derived(games.length >= appConfiguration.game.global.maxGames);
+	const isAtGameLimit = $derived(games.length >= configuration.game.global.maxGames);
 	const cannotCreateGame = $derived(!hasLoadedGames || isAtGameLimit);
 
 	async function loadGames(): Promise<void> {
@@ -78,7 +78,7 @@
 				<span
 					class="create-game-control"
 					title={isAtGameLimit
-						? `Maximum of ${appConfiguration.game.global.maxGames} concurrent games reached.`
+						? `Maximum of ${configuration.game.global.maxGames} concurrent games reached.`
 						: !hasLoadedGames
 							? gamesError
 								? 'Unable to verify available game slots. Try reloading the lobby.'

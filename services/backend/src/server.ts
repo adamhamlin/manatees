@@ -4,7 +4,7 @@ import { fastifyCookie } from '@fastify/cookie';
 import cors from '@fastify/cors';
 import { fastifySensible } from '@fastify/sensible';
 import { fastifyWebsocket } from '@fastify/websocket';
-import { getEnvVarValueOrThrow } from '@manatees/shared/utils/misc.utils';
+import { configuration } from '@manatees/shared/utils/configuration';
 import { FastifyRequest } from 'fastify';
 import fastifyEsso from 'fastify-esso';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
@@ -16,7 +16,6 @@ import { setLogger } from '@common/utils/logger';
 import { authRoutes } from './auth/auth.route';
 import { AuthService } from './auth/auth.service';
 import { cardsRoutes } from './cards/cards.route';
-import { configuration } from './config/app.config';
 import { gameRoutes } from './game/game.route';
 import { userRoutes } from './user/user.route';
 
@@ -25,7 +24,7 @@ import { userRoutes } from './user/user.route';
  */
 export async function startServer(): Promise<void> {
   const serverOptions = {
-    hostname: configuration.server.hostname,
+    hostname: configuration.server.listenHost,
     port: configuration.server.port,
   };
   const server = new SimpleFastifyServer(async (fastify: FastifyInstance) => {
@@ -48,10 +47,9 @@ export async function startServer(): Promise<void> {
 
     fastify.log.info('Loading all plugins...');
 
-    const credentialName = getEnvVarValueOrThrow('MANATEES_CREDENTIAL_NAME');
-    const authSecret = getEnvVarValueOrThrow('MANATEES_AUTH_SECRET');
-    // The browser's origin once requests are proxied through ngrok
-    const publicOrigin = new URL(getEnvVarValueOrThrow('GOOGLE_REDIRECT_URI')).origin;
+    const credentialName = configuration.auth.credentialName;
+    const authSecret = configuration.auth.secret;
+    const publicOrigin = configuration.server.frontendOrigin;
     await fastify.register(
       fastifyEsso({
         // auth plugin
@@ -77,13 +75,7 @@ export async function startServer(): Promise<void> {
           return;
         }
 
-        const isLocalDevOrigin = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(origin);
-        if (isLocalDevOrigin) {
-          callback(null, true);
-          return;
-        }
-
-        callback(new Error('Not allowed by CORS'), false);
+        callback(fastify.httpErrors.forbidden('Not allowed by CORS'), false);
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -100,12 +92,8 @@ export async function startServer(): Promise<void> {
       },
       options: {
         maxPayload: configuration.server.webSocket.maxPayloadSizeBytes,
-        verifyClient: function (_info, next) {
-          // if (false && !info.req.headers['x-user-id']) {
-          //   // TODO: Not sure this message is acually getting sent back...?
-          //   return next(false, 401, 'Must specify playerId in x-user-id header');
-          // }
-          next(true);
+        verifyClient: function (info, next) {
+          next(!info.origin || info.origin === publicOrigin);
         },
       },
     });

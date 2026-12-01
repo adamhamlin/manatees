@@ -6,7 +6,7 @@
 	import { match } from 'ts-pattern';
 
 	import {
-		appConfiguration,
+		configuration,
 		type DeckSearchHit,
 		type Player
 	} from '@manatees/shared/types';
@@ -23,7 +23,7 @@ import type { PreGameState } from '$lib/game/pre-game.types';
 
 	let { gameId, gameState, isAdmin }: Props = $props();
 
-	const minimumHumanPlayers = appConfiguration.game.players.minHumanPlayers;
+	const minimumHumanPlayers = configuration.game.players.minHumanPlayers;
 	const randoPlayerNames = shuffle([
 		'Rando Cardrissian',
 		'Rando Cardrissian, Jr.',
@@ -43,21 +43,21 @@ import type { PreGameState } from '$lib/game/pre-game.types';
 	let availableDecks = $state<DeckSearchHit[]>([]);
 	let isLoadingDecks = $state(false);
 	let selectedDeckIds = $state<number[]>([]);
-	let handSize = $state(appConfiguration.game.hand.size.default);
-	let winningScore = $state(appConfiguration.game.winningScore.default);
+	let handSize = $state(configuration.game.hand.size.default);
+	let winningScore = $state(configuration.game.winningScore.default);
 	let isStartingGame = $state(false);
 	let isAddingRando = $state(false);
 
 	const players = $derived(Object.entries(gameState.playersAndScores));
-	const isAtPlayerLimit = $derived(players.length >= appConfiguration.game.players.maxPlayers);
+	const isAtPlayerLimit = $derived(players.length >= configuration.game.players.maxPlayers);
 	const humanPlayerCount = $derived(Object.values(gameState.playersAndScores).filter((player) => player.isHuman).length);
 	const isNumericSettingsValid = $derived(
 		Number.isInteger(handSize) &&
-			handSize >= appConfiguration.game.hand.size.min &&
-			handSize <= appConfiguration.game.hand.size.max &&
+			handSize >= configuration.game.hand.size.min &&
+			handSize <= configuration.game.hand.size.max &&
 			Number.isInteger(winningScore) &&
-			winningScore >= appConfiguration.game.winningScore.min &&
-			winningScore <= appConfiguration.game.winningScore.max
+			winningScore >= configuration.game.winningScore.min &&
+			winningScore <= configuration.game.winningScore.max
 	);
 	const debouncedSaveSettings = debounce({ delay: 400 }, () => {
 		void saveSettings();
@@ -121,21 +121,21 @@ import type { PreGameState } from '$lib/game/pre-game.types';
 
 		if (
 			!Number.isInteger(handSize) ||
-			handSize < appConfiguration.game.hand.size.min ||
-			handSize > appConfiguration.game.hand.size.max
+			handSize < configuration.game.hand.size.min ||
+			handSize > configuration.game.hand.size.max
 		) {
 			showErrorToast(
-				`Hand size must be a whole number between ${appConfiguration.game.hand.size.min} and ${appConfiguration.game.hand.size.max}.`
+				`Hand size must be a whole number between ${configuration.game.hand.size.min} and ${configuration.game.hand.size.max}.`
 			);
 			return;
 		}
 		if (
 			!Number.isInteger(winningScore) ||
-			winningScore < appConfiguration.game.winningScore.min ||
-			winningScore > appConfiguration.game.winningScore.max
+			winningScore < configuration.game.winningScore.min ||
+			winningScore > configuration.game.winningScore.max
 		) {
 			showErrorToast(
-				`Winning score must be a whole number between ${appConfiguration.game.winningScore.min} and ${appConfiguration.game.winningScore.max}.`
+				`Winning score must be a whole number between ${configuration.game.winningScore.min} and ${configuration.game.winningScore.max}.`
 			);
 			return;
 		}
@@ -210,8 +210,8 @@ import type { PreGameState } from '$lib/game/pre-game.types';
 							bind:value={winningScore}
 							disabled={!isAdmin}
 							type="number"
-							min={appConfiguration.game.winningScore.min}
-							max={appConfiguration.game.winningScore.max}
+							min={configuration.game.winningScore.min}
+							max={configuration.game.winningScore.max}
 							step="1"
 							oninput={() => scheduleSettingsSave()} />
 					</label>
@@ -221,8 +221,8 @@ import type { PreGameState } from '$lib/game/pre-game.types';
 							bind:value={handSize}
 							disabled={!isAdmin}
 							type="number"
-							min={appConfiguration.game.hand.size.min}
-							max={appConfiguration.game.hand.size.max}
+							min={configuration.game.hand.size.min}
+							max={configuration.game.hand.size.max}
 							step="1"
 							oninput={() => scheduleSettingsSave()} />
 					</label>
@@ -260,7 +260,7 @@ import type { PreGameState } from '$lib/game/pre-game.types';
 			{#if isAdmin}
 				<span
 					class="add-player-control"
-					title={isAtPlayerLimit ? `A game can have at most ${appConfiguration.game.players.maxPlayers} players.` : undefined}
+					title={isAtPlayerLimit ? `A game can have at most ${configuration.game.players.maxPlayers} players.` : undefined}
 				>
 					<button
 						class="secondary-button"

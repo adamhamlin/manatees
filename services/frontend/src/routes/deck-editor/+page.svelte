@@ -9,6 +9,7 @@
 		type DeckSearchHit
 	} from '@manatees/shared/types';
 	import { apiClient } from '$lib/api/api-client';
+	import { formatBlackCardText } from '$lib/game/card-format';
 	import { showErrorToast, showSuccessToast } from '$lib/utils/toast.utils';
 
 	type CardKind = 'white' | 'black';
@@ -23,6 +24,7 @@
 	let openMenu = $state('');
 	let deckDialog = $state<HTMLDialogElement>();
 	let cardDialog = $state<HTMLDialogElement>();
+	let cardTextInput = $state<HTMLTextAreaElement>();
 	let editingDeckId = $state<number>();
 	let editingCard = $state<EditableCard>();
 	let deckName = $state('');
@@ -116,11 +118,12 @@
 		pickCount = card?.pickCount ?? 1;
 		duplicateDeckNames = [];
 		cardDialog?.showModal();
+		if (!card) cardTextInput?.focus();
 	}
 
 	async function checkDuplicateDecks(content: string): Promise<void> {
 		const sequence = ++duplicateLookupSequence;
-		const normalizedContent = content.trim();
+		const normalizedContent = activeTab === 'black' ? content.trim().replace(/_{2,}/g, '_') : content.trim();
 		if (!normalizedContent || selectedDeckId === undefined) {
 			duplicateDeckNames = [];
 			return;
@@ -245,7 +248,7 @@
 							{#each visibleCards as card (card.id)}
 								<li>
 									<div class="card-copy">
-										<p>{card.content}</p>
+										<p>{activeTab === 'black' ? formatBlackCardText(card.content) : card.content}</p>
 										{#if activeTab === 'black' && countBlanks(card.content) > 1}
 											<span class="pick-label">Pick {(card as EditableCard).pickCount}</span>
 										{/if}
@@ -298,7 +301,7 @@
 			<button class="icon-button" type="button" aria-label="Close" onclick={() => cardDialog?.close()}><X size={18} /></button>
 		</div>
 		<label>Card text
-			<textarea bind:value={cardText} rows="5" maxlength="500" required oninput={(event) => void checkDuplicateDecks(event.currentTarget.value)}></textarea>
+			<textarea bind:this={cardTextInput} bind:value={cardText} rows="5" maxlength="500" required oninput={(event) => void checkDuplicateDecks(event.currentTarget.value)}></textarea>
 		</label>
 		{#if activeTab === 'black'}
 			<label>Pick count<input bind:value={pickCount} type="number" min="1" step="1" required /></label>

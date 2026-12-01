@@ -39,4 +39,4 @@ npm run build
 
 You can preview the production build with `npm run preview`.
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+The Node adapter builds a server in `build/`, which can be started with `node build`. The Compose frontend image builds this server with the configured public environment values.

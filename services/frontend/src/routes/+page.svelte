@@ -1,17 +1,15 @@
 <script lang="ts">
 	import ManateeLogo from '$lib/components/ManateeLogo.svelte';
-	import { hasSessionToken } from '$lib/utils/session-utils';
-
-	const hasSession = hasSessionToken();
+	import { currentUser } from '$lib/utils/current-user.utils';
 </script>
 
 <main>
 	<section>
 		<div class="page-logo"><ManateeLogo mFontStyle="humanist" /></div>
-		<p class="eyebrow">Manatees</p>
-		<h1>Play a card game with friends.</h1>
+		<p class="eyebrow">Cards Against Manatees</p>
+		<h1>Play a card game with manatee friends.</h1>
 		<div class="actions">
-			{#if hasSession}
+			{#if $currentUser}
 				<a href="/lobby">Go to lobby</a>
 			{:else}
 				<a href="/login">Log in</a>
