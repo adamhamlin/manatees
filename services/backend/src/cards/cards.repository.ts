@@ -1,9 +1,33 @@
-import type { CustomDeckWithCards, DeckWithCards, DeckSearchHit, UserId } from '@manatees/shared/types';
+import type {
+  CardSearchFilters,
+  CardSearchResponse,
+  CustomDeckWithCards,
+  DeckWithCards,
+  DeckSearchHit,
+  UserId,
+} from '@manatees/shared/types';
 import { Deck, WhiteCard, BlackCard, Prisma } from '@prisma/client';
 
 import { BaseRepository } from '@repository/repository.base';
 
 export class CardsRepository extends BaseRepository {
+  async searchCards(filters: CardSearchFilters): Promise<CardSearchResponse> {
+    const where = {
+      ...(filters.content === undefined
+        ? {}
+        : {
+            content: { contains: filters.content.replace(/[\\%_]/g, '\\$&'), mode: 'insensitive' as const },
+          }),
+      deck: { createdBy: filters.createdBy, id: filters.deckId, type: filters.deckType },
+    };
+    const select = { id: true, content: true, deck: { select: { id: true, name: true } } };
+    const [whiteCards, blackCards] = await Promise.all([
+      this.prisma.whiteCard.findMany({ where, select, orderBy: { id: 'asc' } }),
+      this.prisma.blackCard.findMany({ where, select: { ...select, pickCount: true }, orderBy: { id: 'asc' } }),
+    ]);
+    return { whiteCards, blackCards };
+  }
+
   /**
    * @returns all decks in the system
    */

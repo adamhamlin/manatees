@@ -59,8 +59,28 @@ export const cardTextDecksQuerySchema = z.strictObject({
   excludeDeckId: z.coerce.number().int().positive().optional(),
 });
 
+export const cardSearchQuerySchema = z.strictObject({
+  content: z.string().trim().min(1).max(500).optional(),
+  createdBy: z.uuid().optional(),
+  deckId: z.coerce.number().int().positive().optional(),
+  deckType: z.enum(['official', 'custom']).optional(),
+});
+
+const cardSearchResultSchema = z.strictObject({
+  id: z.number().int(),
+  content: z.string(),
+  deck: z.strictObject({ id: z.number().int(), name: z.string() }),
+});
+
+export const cardSearchResponseSchema = z.strictObject({
+  whiteCards: z.array(cardSearchResultSchema),
+  blackCards: z.array(cardSearchResultSchema.extend({ pickCount: z.number().int() })),
+});
+
 export type CustomDeckInput = z.infer<typeof customDeckInputSchema>;
 export type DeckWithCards = z.infer<typeof deckWithCardsSchema>;
 export type CustomDeckWithCards = z.infer<typeof customDeckWithCardsSchema>;
 export type WhiteCardInput = z.infer<typeof whiteCardInputSchema>;
 export type BlackCardInput = z.infer<typeof blackCardInputSchema>;
+export type CardSearchResponse = z.infer<typeof cardSearchResponseSchema>;
+export type CardSearchFilters = z.infer<typeof cardSearchQuerySchema>;

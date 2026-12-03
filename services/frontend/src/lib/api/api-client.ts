@@ -2,6 +2,8 @@ import {
   apiErrorCodes,
   type ApiErrorCode,
   type BlackCardInput,
+  type CardSearchResponse,
+  type CardSearchFilters,
   type CustomDeckWithCards,
   type CustomDeckInput,
   type DeckWithCards,
@@ -88,6 +90,23 @@ class ApiClient {
 
   getOwnedDecks(): Promise<ApiResult<{ decks: DeckSearchHit[] }>> {
     return this.request({ urlPath: '/cards/decks/mine', method: 'GET' });
+  }
+
+  searchCards(filters: CardSearchFilters): Promise<ApiResult<CardSearchResponse>> {
+    const query = new URLSearchParams();
+    if (filters.content !== undefined) {
+      query.set('content', filters.content);
+    }
+    if (filters.createdBy !== undefined) {
+      query.set('createdBy', filters.createdBy);
+    }
+    if (filters.deckId !== undefined) {
+      query.set('deckId', String(filters.deckId));
+    }
+    if (filters.deckType !== undefined) {
+      query.set('deckType', filters.deckType);
+    }
+    return this.request({ urlPath: `/cards/search?${query}`, method: 'GET' });
   }
 
   getDeckById(deckId: number): Promise<ApiResult<DeckWithCards>> {

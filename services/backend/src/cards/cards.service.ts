@@ -1,4 +1,11 @@
-import type { CustomDeckWithCards, DeckSearchHit, DeckWithCards, UserId } from '@manatees/shared/types';
+import type {
+  CardSearchFilters,
+  CardSearchResponse,
+  CustomDeckWithCards,
+  DeckSearchHit,
+  DeckWithCards,
+  UserId,
+} from '@manatees/shared/types';
 import { Prisma, type BlackCard, type Deck, type WhiteCard } from '@prisma/client';
 
 import {
@@ -23,6 +30,10 @@ export class CardsService {
 
   async getOwnedDecks(userId: UserId): Promise<DeckSearchHit[]> {
     return this.cardsRepository.getOwnedDecks(userId);
+  }
+
+  async searchCards(filters: CardSearchFilters): Promise<CardSearchResponse> {
+    return this.cardsRepository.searchCards(filters);
   }
 
   async getDeckById(deckId: number): Promise<DeckWithCards> {
