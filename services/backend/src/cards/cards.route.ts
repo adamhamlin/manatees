@@ -7,6 +7,8 @@ import {
   deckWithCardsSchema,
   deckSearchHitSchema,
   cardTextDecksQuerySchema,
+  cardSearchQuerySchema,
+  cardSearchResponseSchema,
   whiteCardInputSchema,
   whiteCardSchema,
 } from '@manatees/shared/types';
@@ -69,6 +71,14 @@ export async function cardsRoutes(app: FastifyInstance): Promise<void> {
       ),
     })
   );
+
+  app
+    .withTypeProvider<ZodTypeProvider>()
+    .get(
+      '/cards/search',
+      { schema: { querystring: cardSearchQuerySchema, response: getZodResponseSchema(cardSearchResponseSchema) } },
+      async (request) => cardsService.searchCards(request.query)
+    );
 
   app.withTypeProvider<ZodTypeProvider>().post(
     '/cards/decks',

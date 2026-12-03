@@ -1,24 +1,33 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { EllipsisVertical, Pencil, Plus, Trash2, X } from 'lucide-svelte';
+	import { EllipsisVertical, Pencil, Plus, Search, Trash2, X } from 'lucide-svelte';
 	import {
 		blackCardInputSchema,
 		customDeckInputSchema,
 		whiteCardInputSchema,
 		type DeckWithCards,
-		type DeckSearchHit
+		type DeckSearchHit,
+		type CardSearchResponse
 	} from '@manatees/shared/types';
 	import { apiClient } from '$lib/api/api-client';
 	import { formatBlackCardText } from '$lib/game/card-format';
+	import { currentUser } from '$lib/utils/current-user.utils';
 	import { showErrorToast, showSuccessToast } from '$lib/utils/toast.utils';
 
 	type CardKind = 'white' | 'black';
 	type EditableCard = { id: number; content: string; pickCount?: number };
+	type DisplayCard = EditableCard & { deck?: { id: number; name: string } };
 
 	let decks = $state<DeckSearchHit[]>([]);
 	let deckDetails = $state<DeckWithCards>();
 	let selectedDeckId = $state<number>();
 	let activeTab = $state<CardKind>('white');
+	let libraryTab = $state<'mine' | 'all'>('mine');
+	let searchText = $state('');
+	let deckType = $state<'' | 'official' | 'custom'>('');
+	let searchResults = $state<CardSearchResponse>();
+	let isSearching = $state(false);
+	let searchVersion = $state(0);
 	let isLoadingDecks = $state(true);
 	let isLoadingCards = $state(false);
 	let openMenu = $state('');
@@ -33,13 +42,63 @@
 	let pickCount = $state(1);
 	let duplicateDeckNames = $state<string[]>([]);
 	let duplicateLookupSequence = 0;
+	let deckListSequence = 0;
+	let deckLoadSequence = 0;
 
 	const selectedDeck = $derived(decks.find((deck) => deck.id === selectedDeckId));
-	const visibleCards = $derived<EditableCard[]>(
-		activeTab === 'white'
-			? deckDetails?.whiteCards ?? []
-			: deckDetails?.blackCards ?? []
+	const searchQuery = $derived(searchText.trim());
+	const hasSearch = $derived(Boolean(searchQuery || deckType));
+	const visibleCards = $derived<DisplayCard[]>(
+		hasSearch
+			? (activeTab === 'white' ? searchResults?.whiteCards : searchResults?.blackCards) ?? []
+			: (activeTab === 'white' ? deckDetails?.whiteCards : deckDetails?.blackCards) ?? []
 	);
+	const canEdit = $derived(libraryTab === 'mine' && selectedDeckId !== undefined);
+
+	$effect(() => {
+		const query = searchQuery;
+		const mine = libraryTab === 'mine';
+		const userId = $currentUser?.id;
+		const deckId = selectedDeckId;
+		const type = deckType;
+		void searchVersion;
+		let cancelled = false;
+		searchResults = undefined;
+		isSearching = Boolean(query || type);
+		if (!query && !type) return;
+		if (mine && !userId) return;
+		const timer = setTimeout(async () => {
+			const result = await apiClient.searchCards({
+				content: query || undefined,
+				createdBy: mine ? userId : undefined,
+				deckId,
+				deckType: type || undefined
+			});
+			if (!cancelled) {
+				searchResults = result.success ? result.data : undefined;
+				isSearching = false;
+			}
+		}, 250);
+		return () => { cancelled = true; clearTimeout(timer); };
+	});
+
+	function textParts(content: string): { text: string; match: boolean }[] {
+		const parts: { text: string; match: boolean }[] = [];
+		const lowerContent = content.toLowerCase();
+		const lowerQuery = searchQuery.toLowerCase();
+		let position = 0;
+		if (lowerQuery) {
+			let index = lowerContent.indexOf(lowerQuery, position);
+			while (index !== -1) {
+				if (index > position) parts.push({ text: content.slice(position, index), match: false });
+				parts.push({ text: content.slice(index, index + searchQuery.length), match: true });
+				position = index + searchQuery.length;
+				index = lowerContent.indexOf(lowerQuery, position);
+			}
+		}
+		if (position < content.length) parts.push({ text: content.slice(position), match: false });
+		return parts;
+	}
 
 	function countBlanks(content: string): number {
 		return (content.match(/_/g) ?? []).length;
@@ -55,25 +114,48 @@
 		return () => window.removeEventListener('click', closeMenus);
 	});
 
-	async function loadDecks(selectId?: number): Promise<void> {
+	async function loadDecks(selectId?: number, selectFirst = true): Promise<void> {
+		const sequence = ++deckListSequence;
 		isLoadingDecks = true;
-		const result = await apiClient.getOwnedDecks();
+		const result = await (libraryTab === 'mine' ? apiClient.getOwnedDecks() : apiClient.getDecks());
+		if (sequence !== deckListSequence) return;
 		if (result.success) {
 			decks = result.data.decks;
-			const nextId = selectId ?? (decks.some((deck) => deck.id === selectedDeckId) ? selectedDeckId : decks[0]?.id);
+			const nextId = selectId ?? (decks.some((deck) => deck.id === selectedDeckId) ? selectedDeckId : selectFirst ? decks[0]?.id : undefined);
 			selectedDeckId = nextId;
 			if (nextId !== undefined) await loadDeck(nextId);
 			else deckDetails = undefined;
 		}
+		if (sequence !== deckListSequence) return;
 		isLoadingDecks = false;
 	}
 
 	async function loadDeck(deckId: number): Promise<void> {
+		const sequence = ++deckLoadSequence;
 		selectedDeckId = deckId;
+		deckDetails = undefined;
 		isLoadingCards = true;
 		const result = await apiClient.getDeckById(deckId);
+		if (sequence !== deckLoadSequence) return;
 		deckDetails = result.success ? result.data : undefined;
 		isLoadingCards = false;
+	}
+
+	function clearDeckSelection(): void {
+		deckLoadSequence++;
+		selectedDeckId = undefined;
+		deckDetails = undefined;
+		isLoadingCards = false;
+		openMenu = '';
+	}
+
+	function selectLibrary(tab: 'mine' | 'all', preserveSelection = false): void {
+		if (libraryTab === tab) return;
+		const deckId = preserveSelection ? selectedDeckId : undefined;
+		libraryTab = tab;
+		clearDeckSelection();
+		decks = [];
+		void loadDecks(deckId, false);
 	}
 
 	function openDeckForm(deck?: DeckSearchHit): void {
@@ -99,6 +181,7 @@
 		deckDialog?.close();
 		showSuccessToast(editingDeckId === undefined ? 'Deck created.' : 'Deck updated.');
 		await loadDecks(result.data.id);
+		searchVersion++;
 	}
 
 	async function deleteDeck(deck: DeckSearchHit): Promise<void> {
@@ -108,6 +191,7 @@
 		if (!result.success) return;
 		showSuccessToast('Deck deleted.');
 		await loadDecks();
+		searchVersion++;
 	}
 
 	function openCardForm(card?: EditableCard): void {
@@ -159,6 +243,7 @@
 		cardDialog?.close();
 		showSuccessToast(editingCard ? 'Card updated.' : 'Card created.');
 		await loadDeck(selectedDeckId);
+		searchVersion++;
 	}
 
 	async function deleteCard(card: EditableCard): Promise<void> {
@@ -171,42 +256,53 @@
 		if (!result.success) return;
 		showSuccessToast('Card deleted.');
 		await loadDeck(selectedDeckId);
+		searchVersion++;
 	}
 </script>
 
 <svelte:head>
-	<title>Deck Editor | Manatees</title>
+	<title>Deck Library | Manatees</title>
 </svelte:head>
 
 <main class="deck-editor-page">
 	<header class="page-heading">
 		<div>
 			<p class="eyebrow">Your Library</p>
-			<h1>Deck Editor</h1>
+			<h1>Deck Library</h1>
 		</div>
 	</header>
 
 	<div class="editor-layout">
-		<aside class="deck-sidebar" aria-label="Your decks">
+		<aside class="deck-sidebar" aria-label="Deck library">
 			<div class="sidebar-heading">
-				<h2>My decks</h2>
+				<div class="library-tabs" role="tablist" aria-label="Deck library">
+					<button type="button" role="tab" aria-selected={libraryTab === 'mine'} class:active={libraryTab === 'mine'} onclick={() => selectLibrary('mine')}>My Decks</button>
+					<button type="button" role="tab" aria-selected={libraryTab === 'all'} class:active={libraryTab === 'all'} onclick={() => selectLibrary('all')}>All Decks</button>
+				</div>
+				{#if libraryTab === 'mine'}
 				<button class="icon-button add-deck" type="button" aria-label="Add deck" title="Add deck" onclick={() => openDeckForm()}>
 					<Plus size={19} aria-hidden="true" />
 				</button>
+				{/if}
 			</div>
 			{#if isLoadingDecks}
 				<p class="muted">Loading decks...</p>
 			{:else if decks.length === 0}
-				<p class="muted empty-decks">No decks yet. Create your first deck.</p>
+				<p class="muted empty-decks">{libraryTab === 'mine' ? 'No decks yet. Create your first deck.' : 'No decks available.'}</p>
 			{:else}
 				<ul class="deck-list">
+					<li class:active={selectedDeckId === undefined}>
+						<button class="deck-select" type="button" aria-current={selectedDeckId === undefined ? 'true' : undefined} onclick={clearDeckSelection}>
+							<strong>{libraryTab === 'mine' ? 'All my decks' : 'All decks'}</strong>
+						</button>
+					</li>
 					{#each decks as deck (deck.id)}
 						<li class:active={selectedDeckId === deck.id}>
 							<button class="deck-select" type="button" aria-current={selectedDeckId === deck.id ? 'true' : undefined} onclick={() => void loadDeck(deck.id)}>
 								<strong>{deck.name}</strong>
 								<small>{deck.watermark}</small>
 							</button>
-							<div class="menu-anchor">
+							{#if libraryTab === 'mine'}<div class="menu-anchor">
 								<button class="icon-button menu-trigger" type="button" aria-label={`Actions for ${deck.name}`} aria-expanded={openMenu === `deck-${deck.id}`} onclick={() => (openMenu = openMenu === `deck-${deck.id}` ? '' : `deck-${deck.id}`)}>
 									<EllipsisVertical size={18} aria-hidden="true" />
 								</button>
@@ -216,44 +312,71 @@
 										<button type="button" role="menuitem" class="delete-item" onclick={() => void deleteDeck(deck)}><Trash2 size={15} />Delete</button>
 									</div>
 								{/if}
-							</div>
+							</div>{/if}
 						</li>
 					{/each}
 				</ul>
 			{/if}
 		</aside>
 
-		<section class="deck-workspace" aria-label="Selected deck cards">
-			{#if selectedDeck}
+		<section class="deck-workspace" class:empty-workspace={!selectedDeck && !hasSearch} aria-label="Deck cards">
 				<header class="workspace-heading">
 					<div>
-						<p class="eyebrow">Deck</p>
-						<h2>{deckDetails?.name ?? selectedDeck.name}</h2>
+						<p class="eyebrow">{selectedDeck ? 'Deck' : 'Library'}</p>
+						<h2>{selectedDeck ? deckDetails?.name ?? selectedDeck.name : libraryTab === 'mine' ? 'All my decks' : 'All decks'}</h2>
 					</div>
+					{#if canEdit}
 					<button class="icon-button add-card" type="button" aria-label={`Add ${activeTab} card`} title="Add card" disabled={isLoadingCards} onclick={() => openCardForm()}>
 						<Plus size={20} aria-hidden="true" />
 					</button>
+					{/if}
 				</header>
+				<label class="search-field">
+					<Search size={18} aria-hidden="true" />
+					<input type="search" aria-label="Search card content" placeholder="Search card content" maxlength="500" bind:value={searchText} />
+				</label>
+				<div class="search-filters" aria-label="Search filters">
+					<label class="type-filter">Deck type
+						<select bind:value={deckType} aria-label="Filter by deck type">
+							<option value="">All types</option>
+							<option value="official">Official</option>
+							<option value="custom">Custom</option>
+						</select>
+					</label>
+					{#if libraryTab === 'mine'}
+						<button class="filter-chip" type="button" aria-label="Remove My Decks filter" onclick={() => selectLibrary('all', true)}>My Decks <X size={14} aria-hidden="true" /></button>
+					{/if}
+					{#if selectedDeck}
+						<button class="filter-chip" type="button" aria-label={`Remove ${selectedDeck.name} deck filter`} onclick={clearDeckSelection}>{selectedDeck.name} <X size={14} aria-hidden="true" /></button>
+					{/if}
+					{#if deckType}
+						<button class="filter-chip" type="button" aria-label={`Remove ${deckType} deck type filter`} onclick={() => (deckType = '')}>{deckType === 'official' ? 'Official' : 'Custom'} <X size={14} aria-hidden="true" /></button>
+					{/if}
+				</div>
+				{#if selectedDeck || hasSearch}
 				<div class="card-tabs" role="tablist" aria-label="Card type">
-					<button type="button" role="tab" aria-selected={activeTab === 'white'} class:active={activeTab === 'white'} onclick={() => (activeTab = 'white')}>White Cards <span>{deckDetails?.whiteCards.length ?? 0}</span></button>
-					<button type="button" role="tab" aria-selected={activeTab === 'black'} class:active={activeTab === 'black'} onclick={() => (activeTab = 'black')}>Black Cards <span>{deckDetails?.blackCards.length ?? 0}</span></button>
+					<button type="button" role="tab" aria-selected={activeTab === 'white'} class:active={activeTab === 'white'} onclick={() => (activeTab = 'white')}>White Cards <span>{hasSearch ? searchResults?.whiteCards.length ?? 0 : deckDetails?.whiteCards.length ?? 0}</span></button>
+					<button type="button" role="tab" aria-selected={activeTab === 'black'} class:active={activeTab === 'black'} onclick={() => (activeTab = 'black')}>Black Cards <span>{hasSearch ? searchResults?.blackCards.length ?? 0 : deckDetails?.blackCards.length ?? 0}</span></button>
 				</div>
 				<div class="cards-scroll" aria-live="polite">
-					{#if isLoadingCards}
+					{#if isSearching || (!hasSearch && isLoadingCards)}
 						<p class="muted">Loading cards...</p>
 					{:else if visibleCards.length === 0}
-						<p class="empty-cards">No {activeTab} cards in this deck yet.</p>
+						<p class="empty-cards">{hasSearch ? 'No matching cards found.' : `No ${activeTab} cards in this deck yet.`}</p>
 					{:else}
 						<ul class="card-list">
 							{#each visibleCards as card (card.id)}
 								<li>
 									<div class="card-copy">
-										<p>{activeTab === 'black' ? formatBlackCardText(card.content) : card.content}</p>
+										<p>{#each textParts(card.content) as part}{#if part.match}<mark>{activeTab === 'black' ? formatBlackCardText(part.text) : part.text}</mark>{:else}{activeTab === 'black' ? formatBlackCardText(part.text) : part.text}{/if}{/each}</p>
+										{#if !selectedDeck && card.deck}
+											<button class="result-deck" type="button" onclick={() => void loadDeck(card.deck!.id)}>{card.deck.name}</button>
+										{/if}
 										{#if activeTab === 'black' && countBlanks(card.content) > 1}
 											<span class="pick-label">Pick {(card as EditableCard).pickCount}</span>
 										{/if}
 									</div>
-									<div class="menu-anchor">
+									{#if canEdit}<div class="menu-anchor">
 										<button class="icon-button menu-trigger" type="button" aria-label="Card actions" aria-expanded={openMenu === `card-${card.id}`} onclick={() => (openMenu = openMenu === `card-${card.id}` ? '' : `card-${card.id}`)}>
 											<EllipsisVertical size={18} aria-hidden="true" />
 										</button>
@@ -263,7 +386,7 @@
 												<button type="button" role="menuitem" class="delete-item" onclick={() => void deleteCard(card)}><Trash2 size={15} />Delete</button>
 											</div>
 										{/if}
-									</div>
+									</div>{/if}
 								</li>
 							{/each}
 						</ul>
@@ -272,7 +395,7 @@
 			{:else}
 				<div class="no-deck-selected">
 					<p>Select a deck to view its cards</p>
-					<button class="action-button" type="button" onclick={() => openDeckForm()}>Create deck</button>
+					{#if libraryTab === 'mine' && decks.length === 0}<button class="action-button" type="button" onclick={() => openDeckForm()}>Create deck</button>{/if}
 				</div>
 			{/if}
 		</section>
@@ -354,8 +477,7 @@
 	}
 
 	.page-heading h1,
-	.workspace-heading h2,
-	.sidebar-heading h2 {
+	.workspace-heading h2 {
 		margin: 0;
 	}
 
@@ -393,8 +515,28 @@
 		padding: 0.85rem;
 	}
 
-	.sidebar-heading h2 {
-		font-size: 1rem;
+	.library-tabs {
+		display: flex;
+		min-width: 0;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.library-tabs button {
+		padding: 0.6rem 0.55rem;
+		border: 0;
+		border-bottom: 3px solid transparent;
+		background: transparent;
+		color: var(--muted);
+		font: inherit;
+		font-size: 0.85rem;
+		font-weight: 750;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+
+	.library-tabs button.active {
+		border-bottom-color: var(--sea);
+		color: var(--sea);
 	}
 
 	.deck-list,
@@ -457,8 +599,81 @@
 
 	.deck-workspace {
 		display: grid;
-		grid-template-rows: auto auto minmax(0, 1fr);
+		grid-template-rows: auto auto auto auto minmax(0, 1fr);
 		padding: 1rem;
+	}
+
+	.deck-workspace.empty-workspace {
+		grid-template-rows: auto auto auto minmax(0, 1fr);
+	}
+
+	.search-field {
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+		margin-top: 1rem;
+		padding: 0 0.7rem;
+		border: 1px solid #aebbb6;
+		background: white;
+		color: var(--muted);
+	}
+
+	.search-field:focus-within {
+		outline: 2px solid var(--sea);
+		outline-offset: 1px;
+	}
+
+	.search-field input {
+		box-sizing: border-box;
+		width: 100%;
+		min-width: 0;
+		min-height: 2.5rem;
+		border: 0;
+		outline: 0;
+		background: transparent;
+		color: var(--ink);
+		font: inherit;
+	}
+
+	.search-filters {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		padding-top: 0.65rem;
+	}
+
+	.type-filter {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		color: var(--muted);
+		font-size: 0.8rem;
+		font-weight: 750;
+	}
+
+	.type-filter select {
+		max-width: 100%;
+		padding: 0.35rem;
+		border: 1px solid var(--line);
+		background: white;
+		color: var(--ink);
+		font: inherit;
+	}
+
+	.filter-chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		max-width: 100%;
+		padding: 0.35rem 0.5rem;
+		border: 1px solid #c4ddd5;
+		background: var(--sea-soft);
+		color: var(--ink);
+		font: inherit;
+		font-size: 0.8rem;
+		overflow-wrap: anywhere;
+		cursor: pointer;
 	}
 
 	.workspace-heading h2 {
@@ -554,6 +769,28 @@
 		overflow-wrap: anywhere;
 		font-size: 0.95rem;
 		line-height: 1.35;
+	}
+
+	.card-copy mark {
+		background: #ffe28a;
+		color: inherit;
+	}
+
+	.result-deck {
+		margin-top: 0.4rem;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--sea);
+		font: inherit;
+		font-size: 0.78rem;
+		font-weight: 750;
+		text-align: left;
+		cursor: pointer;
+	}
+
+	.result-deck:hover {
+		text-decoration: underline;
 	}
 
 	.pick-label {

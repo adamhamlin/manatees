@@ -44,13 +44,17 @@ export {
   customDeckUpdateSchema,
   deckWithCardsSchema,
   cardTextDecksQuerySchema,
+  cardSearchQuerySchema,
+  cardSearchResponseSchema,
   customDeckWithCardsSchema,
   whiteCardInputSchema,
-} from './deck-editor.schemas';
+} from './deck-library.schemas';
 export type {
   BlackCardInput,
+  CardSearchResponse,
+  CardSearchFilters,
   CustomDeckInput,
   CustomDeckWithCards,
   DeckWithCards,
   WhiteCardInput,
-} from './deck-editor.schemas';
+} from './deck-library.schemas';

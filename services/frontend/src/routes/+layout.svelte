@@ -12,7 +12,7 @@
 	let isProfileMenuOpen = $state(false);
 	let profileMenuRef: HTMLDivElement | undefined = $state();
 	let leaveDialog: HTMLDialogElement | undefined = $state();
-	type HeaderAction = 'home' | 'lobby' | 'profile' | 'deck-editor' | 'logout';
+	type HeaderAction = 'home' | 'lobby' | 'profile' | 'deck-library' | 'logout';
 	let pendingHeaderAction = $state<HeaderAction>();
 	let currentGamePhase = $state<{ gameId: string; started: boolean }>();
 	setContext('game-navigation', {
@@ -85,8 +85,8 @@
 			await goto('/lobby');
 		} else if (action === 'profile') {
 			await goto('/profile');
-		} else if (action === 'deck-editor') {
-			await goto('/deck-editor');
+		} else if (action === 'deck-library') {
+			await goto('/deck-library');
 		} else if (action === 'logout') {
 			await logout();
 		}
@@ -172,7 +172,7 @@
 						<span class="profile-email">{$currentUser?.email ?? ''}</span>
 					</div>
 					<a class="profile-menu-item" href="/profile" onclick={(event) => requestNavigation(event, 'profile')}>Profile</a>
-					<a class="profile-menu-item" href="/deck-editor" onclick={(event) => requestNavigation(event, 'deck-editor')}>Deck Editor</a>
+					<a class="profile-menu-item" href="/deck-library" onclick={(event) => requestNavigation(event, 'deck-library')}>Deck Library</a>
 					<button type="button" class="profile-menu-item" onclick={() => requestProfileAction('logout')}>Log out</button>
 				</div>
 			{/if}

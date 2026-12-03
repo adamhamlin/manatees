@@ -20,7 +20,7 @@
     "_lint:svelte-env": "eslint --no-eslintrc --config .eslintrc.svelte.cjs 'services/**/*.svelte'",
     "_format": " prettier --write --ignore-unknown",
     "_format:check": "prettier --check --ignore-unknown",
-    "fix": "npm run _format . && npm run _lint .",
+    "fix": "npm run _lint . && npm run _format .",
     "check": "npm run _lint:check . && npm run _lint:svelte-env && npm run _format:check ."
   },
   "lint-staged": {
