@@ -144,6 +144,7 @@
 	.detail-row {
 		display: grid;
 		grid-template-columns: minmax(8rem, 0.8fr) minmax(0, 1.5fr);
+		align-items: center;
 		gap: 1rem;
 		padding: 0.9rem 0;
 		border-bottom: 1px solid #e5e7eb;
