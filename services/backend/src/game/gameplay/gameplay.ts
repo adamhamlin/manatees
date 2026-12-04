@@ -23,6 +23,7 @@ export class Gameplay {
 
   #state: GameplayState;
   #blackCard: BlackCard;
+  #allPlayedCards: WhiteCard[][] = [];
   #isStarting = false;
 
   constructor(
@@ -86,6 +87,7 @@ export class Gameplay {
         state: matched,
         judge: this.judgePicker.getCurrentJudge().user,
         blackCard: this.#blackCard,
+        allPlayedCards: this.#allPlayedCards,
       }))
       .exhaustive();
   }
@@ -171,6 +173,7 @@ export class Gameplay {
     this.onRoundStarting();
     this.judgePicker.setNextJudge();
     this.cardPlayWaiter.reset();
+    this.#allPlayedCards = [];
     this.judgeWaiter.reset();
     this.skipToNextRoundWaiter.reset();
     this.dealCards();
@@ -193,15 +196,15 @@ export class Gameplay {
     this.playCardsForRandoPlayers();
 
     const allPlayedCardsMap = await this.cardPlayWaiter.wait();
+    this.#allPlayedCards = shuffle([...allPlayedCardsMap.values()]);
+    this.#state = 'judging';
     this.gamePlayers.notifyAll({
       type: 'allPlayersPlayedCards',
       payload: {
-        // Shuffle just for kicks
-        allPlayedCards: shuffle([...allPlayedCardsMap.values()]),
+        allPlayedCards: this.#allPlayedCards,
       },
     });
 
-    this.#state = 'judging';
     const cardsPickedByJudge = await this.judgeWaiter.wait();
     const { winner, winningCards } = this.getRoundWinnerInfo(cardsPickedByJudge, allPlayedCardsMap);
     winner.incrementScore();

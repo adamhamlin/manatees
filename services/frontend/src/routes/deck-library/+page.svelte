@@ -456,6 +456,9 @@
 					<div class="workspace-title">
 						<p class="eyebrow">{selectedDeck ? 'Deck' : 'Library'}</p>
 						<h2>{selectedDeck ? deckDetails?.name ?? selectedDeck.name : libraryTab === 'mine' ? 'All My Decks' : libraryTab === 'custom' ? 'All Custom Decks' : libraryTab === 'official' ? 'All Official Decks' : 'All Decks'}</h2>
+						{#if selectedDeck?.type === 'custom'}
+							<p class="deck-author workspace-author">By {selectedDeck.creator?.displayName ?? selectedDeck.creator?.name ?? 'Creator unavailable'}</p>
+						{/if}
 					</div>
 					<label class="search-field">
 						<Search size={18} aria-hidden="true" />
@@ -725,6 +728,18 @@
 		font-size: 0.72rem;
 		font-weight: 750;
 		text-transform: uppercase;
+	}
+
+	.deck-author {
+		color: var(--muted);
+		font-size: 0.75rem;
+		font-style: italic;
+		font-weight: 500;
+		overflow-wrap: anywhere;
+	}
+
+	.workspace-author {
+		margin: 0.3rem 0 0;
 	}
 
 	.deck-workspace {

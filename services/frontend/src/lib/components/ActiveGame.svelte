@@ -507,17 +507,19 @@
 		--sea: #087e78;
 		--sea-soft: #e2f3ef;
 		--coral: #c6533b;
-		--game-card-frame-width: min(14.7rem, calc(100vw - 3rem));
+		--game-card-frame-width: min(14.7rem, max(0px, calc((100cqw - 37rem - 2px) / 5)));
 		width: 100vw;
 		margin-left: calc(50% - 50vw);
 		padding-right: 1rem;
 		box-sizing: border-box;
+		container-type: inline-size;
 		color: var(--ink);
 	}
 
 	.table-layout {
+		position: relative;
 		display: grid;
-		grid-template-columns: minmax(13rem, 16rem) 16rem minmax(0, 1fr);
+		grid-template-columns: minmax(13rem, 16rem) calc(var(--game-card-frame-width) + 0.9rem + 2px) minmax(0, 1fr);
 		grid-template-rows: minmax(18rem, auto) minmax(10rem, 1fr);
 		align-items: stretch;
 		gap: 0.55rem;
@@ -537,12 +539,15 @@
 	}
 
 	.players-panel {
-		grid-column: 1;
-		grid-row: 1;
+		position: absolute;
+		grid-column: 1 / 2;
+		grid-row: 1 / -1;
+		inset: 0 0 auto;
+		max-height: max(18rem, calc(100dvh - 13rem));
+		overflow-y: auto;
 		min-height: 0;
 		padding: 0.7rem;
 		border-left: 0;
-		border-top: 0;
 		border-bottom: 0;
 	}
 
@@ -839,6 +844,7 @@
 	.round-content {
 		grid-column: 2;
 		grid-row: 1;
+		padding: 0.45rem;
 		place-content: center;
 	}
 
@@ -935,7 +941,7 @@
 
 	.responses-panel {
 		position: relative;
-		padding-top: 0.65rem;
+		padding: 0.45rem;
 	}
 
 	.responses-heading {
@@ -1105,6 +1111,7 @@
 		}
 
 		.game-board {
+			--game-card-frame-width: min(14.7rem, calc(100vw - 3rem));
 			width: 100%;
 			margin-left: 0;
 			padding-right: 0;
@@ -1121,6 +1128,9 @@
 		}
 
 		.players-panel {
+			position: static;
+			max-height: none;
+			overflow: visible;
 			min-height: 0;
 			border: 1px solid var(--line);
 			order: 0;

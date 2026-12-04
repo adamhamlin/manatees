@@ -92,6 +92,7 @@ export const gameSnapshotSchema = z.union([
   }),
   gameSnapshotInRoundSchema.extend({
     state: z.enum([gameplayStateSchema.enum.judging, gameplayStateSchema.enum.roundCompleted]),
+    allPlayedCards: z.array(z.array(whiteCardSchema)),
   }),
 ]);
 

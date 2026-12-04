@@ -89,6 +89,11 @@ export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: 
         state.playersAndScores = payload.playersAndScores;
         state.gameConfig = payload.gameConfig;
         state.gamePhase = payload.state;
+        state.playedCards =
+          payload.state === 'judging' || payload.state === 'roundCompleted' ? payload.allPlayedCards : [];
+        if (payload.state !== 'roundCompleted') {
+          state.roundResult = undefined;
+        }
         if ('judge' in payload) {
           state.judge = payload.judge;
           state.blackCard = payload.blackCard;

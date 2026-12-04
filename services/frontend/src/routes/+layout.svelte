@@ -288,16 +288,17 @@
 	.profile-trigger {
 		display: grid;
 		place-items: center;
-		width: 2.75rem;
-		height: 2.75rem;
+		width: 2.5rem;
+		height: 2.5rem;
 		padding: 0;
-		border: 2px solid white;
-		border-radius: 50%;
+		border: 4px solid white;
+		border-radius: 15% 15% 43% 15%;
 		background: var(--color-primary);
 		color: white;
-		font: inherit;
-		font-size: 1rem;
+		font-family: inherit;
+		font-size: 1.25rem;
 		font-weight: 700;
+		line-height: 1;
 		cursor: pointer;
 		box-shadow: 0 0 0 1px #d1d5db;
 		transition: box-shadow 120ms ease, transform 120ms ease;
@@ -319,9 +320,7 @@
 		right: 0;
 		top: calc(100% + 0.5rem);
 		z-index: 20;
-		width: max-content;
-		min-width: min(16rem, calc(100vw - 2rem));
-		max-width: calc(100vw - 2rem);
+		width: min(14rem, calc(100vw - 2rem));
 		padding: 0.5rem;
 		border: 1px solid #e5e7eb;
 		border-radius: 0.625rem;
