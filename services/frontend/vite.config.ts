@@ -16,6 +16,9 @@ export default defineConfig(({ mode }) => {
       'import.meta.env.VITE_MANATEES_ALLOW_DEV_LOGINS': JSON.stringify(
         environment.MANATEES_ALLOW_DEV_LOGINS ?? 'false'
       ),
+      'import.meta.env.VITE_MANATEES_IGNORE_NON_HUMAN_CONSTRAINTS': JSON.stringify(
+        environment.MANATEES_IGNORE_NON_HUMAN_CONSTRAINTS ?? 'false'
+      ),
     },
     plugins: [
       tailwindcss(),

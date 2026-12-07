@@ -1,4 +1,7 @@
 export const configuration = {
+  game: {
+    ignoreNonHumanConstraints: process.env.MANATEES_IGNORE_NON_HUMAN_CONSTRAINTS === 'true',
+  },
   server: {
     protocol: 'http',
     hostname: 'localhost',

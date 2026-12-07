@@ -1,4 +1,5 @@
 import type { ServerGameEvent, UserId } from '@manatees/shared/types';
+import { configuration as backendConfiguration } from '@manatees/shared/utils/configuration';
 import { configuration } from '@manatees/shared/utils/public-configuration';
 
 import { GameConstraintViolationError, PlayerNotFoundError } from '@common/utils/errors';
@@ -68,6 +69,9 @@ export class GamePlayers {
   }
 
   tooFewHumanPlayers(): boolean {
+    if (backendConfiguration.game.ignoreNonHumanConstraints) {
+      return this.getPlayerCount() < GamePlayers.MINIMUM_HUMAN_PLAYER_COUNT;
+    }
     return this.getHumanPlayerCount() < GamePlayers.MINIMUM_HUMAN_PLAYER_COUNT;
   }
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { ChevronDown, ChevronUp } from 'lucide-svelte';
 	import { Popover } from 'flowbite-svelte';
 	import type { ClientGameEvent, DeckSearchHit, User, UserWithProfile, WhiteCard } from '@manatees/shared/types';
@@ -8,6 +8,8 @@
 	import PlayingCard from '$lib/components/PlayingCard.svelte';
 	import { formatBlackCardText } from '$lib/game/card-format';
 	import type { ActiveGameState } from '$lib/game/active-game.types';
+
+	const BLACK_CARD_REVEAL_DELAY_MS = 1_200;
 
 	type Props = {
 		gameState: ActiveGameState;
@@ -42,6 +44,8 @@
 	let responsesCollapsed = $state(false);
 	let deckWatermarks = $state<Record<number, string>>({});
 	let submissionGridElement = $state<HTMLDivElement>();
+	let revealedBlackCardId = $state<number>();
+	let blackCardRevealTimeout: ReturnType<typeof setTimeout> | undefined;
 	let lastScrolledWinningSubmissionKey = '';
 	let previousGamePhase: ActiveGameState['gamePhase'];
 	let openPlayerMenuId = $state<string>();
@@ -116,6 +120,25 @@
 			selectedSubmission = undefined;
 			hasSubmittedLocally = false;
 			localSubmission = [];
+			if (blackCardRevealTimeout) {
+				clearTimeout(blackCardRevealTimeout);
+			}
+			revealedBlackCardId = undefined;
+			const blackCardId = gameState.blackCard?.id;
+			if (blackCardId !== undefined) {
+				blackCardRevealTimeout = setTimeout(() => {
+					revealedBlackCardId = blackCardId;
+					blackCardRevealTimeout = undefined;
+				}, BLACK_CARD_REVEAL_DELAY_MS);
+			}
+		} else if (currentGamePhase !== 'playing') {
+			if (blackCardRevealTimeout) {
+				clearTimeout(blackCardRevealTimeout);
+				blackCardRevealTimeout = undefined;
+			}
+			if (gameState.blackCard) {
+				revealedBlackCardId = gameState.blackCard.id;
+			}
 		}
 		previousGamePhase = currentGamePhase;
 	});
@@ -148,6 +171,12 @@
 
 	onMount(() => {
 		void loadDeckWatermarks();
+	});
+
+	onDestroy(() => {
+		if (blackCardRevealTimeout) {
+			clearTimeout(blackCardRevealTimeout);
+		}
 	});
 
 	async function loadDeckWatermarks(): Promise<void> {
@@ -382,7 +411,15 @@
 			<div class="round-content">
 				{#if gameState.blackCard}
 					<div class="black-card" aria-label="Black card">
-						<PlayingCard text={blackCardText} type="black" watermark={deckWatermarks[gameState.blackCard.deckId]} pickCount={gameState.blackCard.pickCount} cardStyle="--playing-card-width: var(--game-card-frame-width)" />
+						<PlayingCard
+							text={blackCardText}
+							type="black"
+							watermark={deckWatermarks[gameState.blackCard.deckId]}
+							pickCount={gameState.blackCard.pickCount}
+							faceDown={revealedBlackCardId !== gameState.blackCard.id}
+							flipOnReveal={gameState.gamePhase === 'playing'}
+							cardStyle="--playing-card-width: var(--game-card-frame-width)"
+						/>
 					</div>
 				{/if}
 
@@ -488,7 +525,7 @@
 								type="white"
 								watermark={deckWatermarks[card.deckId]}
 								minFontSize={3}
-								maxFontSize={18}
+								maxFontSize={17}
 								selected={canPickCards && selectedCardIds.includes(card.id)}
 								selectionOrder={pickCount > 1 ? selectedCardIds.indexOf(card.id) + 1 : undefined}
 								interactive={canPickCards}
