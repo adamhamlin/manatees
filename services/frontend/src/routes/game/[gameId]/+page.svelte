@@ -243,7 +243,7 @@
 
 <main>
 	<section>
-		<header class="room-heading">
+		<header class="room-heading" class:active-game={gameSession.state.isGameStarted}>
 			<div>
 				<p class="eyebrow">Game room</p>
 				{#if isEditingGameName && isAdmin && gameSession.state.gameConfig}
@@ -449,10 +449,16 @@
 		justify-content: space-between;
 		gap: 1rem;
 		box-sizing: border-box;
+		width: min(100%, 76rem);
+		margin-inline: auto;
+	}
+
+	.room-heading.active-game {
 		width: 100vw;
 		margin-left: calc(50% - 50vw);
+		margin-right: 0;
 		padding-left: calc(16rem + 0.55rem);
-		padding-right: 2rem;
+		padding-right: 1rem;
 	}
 
 	.eyebrow {
@@ -659,7 +665,8 @@
 			padding-left: 0.5rem;
 		}
 
-		.room-heading {
+		.room-heading,
+		.room-heading.active-game {
 			width: 100%;
 			margin-left: 0;
 			padding: 0;

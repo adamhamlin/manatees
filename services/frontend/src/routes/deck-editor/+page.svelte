@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { EllipsisVertical, Pencil, Plus, Search, Trash2, X } from 'lucide-svelte';
+	import { Popover } from 'flowbite-svelte';
 	import {
 		blackCardInputSchema,
 		customDeckInputSchema,
@@ -106,12 +107,6 @@
 
 	onMount(() => {
 		void loadDecks();
-		const closeMenus = (event: MouseEvent) => {
-			const target = event.target;
-			if (!(target instanceof Element) || !target.closest('.menu-anchor')) openMenu = '';
-		};
-		window.addEventListener('click', closeMenus);
-		return () => window.removeEventListener('click', closeMenus);
 	});
 
 	async function loadDecks(selectId?: number, selectFirst = true): Promise<void> {
@@ -297,21 +292,42 @@
 						</button>
 					</li>
 					{#each decks as deck (deck.id)}
+						{@const deckMenuId = `deck-actions-${deck.id}`}
 						<li class:active={selectedDeckId === deck.id}>
 							<button class="deck-select" type="button" aria-current={selectedDeckId === deck.id ? 'true' : undefined} onclick={() => void loadDeck(deck.id)}>
 								<strong>{deck.name}</strong>
 								<small>{deck.watermark}</small>
 							</button>
 							{#if libraryTab === 'mine'}<div class="menu-anchor">
-								<button class="icon-button menu-trigger" type="button" aria-label={`Actions for ${deck.name}`} aria-expanded={openMenu === `deck-${deck.id}`} onclick={() => (openMenu = openMenu === `deck-${deck.id}` ? '' : `deck-${deck.id}`)}>
+								<button
+									class="icon-button menu-trigger"
+									id={deckMenuId}
+									type="button"
+									aria-label={`Actions for ${deck.name}`}
+									aria-haspopup="menu"
+									aria-expanded={openMenu === `deck-${deck.id}`}
+								>
 									<EllipsisVertical size={18} aria-hidden="true" />
 								</button>
-								{#if openMenu === `deck-${deck.id}`}
-									<div class="context-menu" role="menu">
-										<button type="button" role="menuitem" onclick={() => openDeckForm(deck)}><Pencil size={15} />Edit</button>
-										<button type="button" role="menuitem" class="delete-item" onclick={() => void deleteDeck(deck)}><Trash2 size={15} />Delete</button>
-									</div>
-								{/if}
+								<Popover
+									triggeredBy={`#${deckMenuId}`}
+									trigger="click"
+									placement="bottom-end"
+									strategy="fixed"
+									offset={6}
+									arrow={false}
+									role="menu"
+									class="row-action-menu"
+									classes={{ content: 'p-0' }}
+									isOpen={openMenu === `deck-${deck.id}`}
+									ontoggle={(event) => {
+										if (event.newState === 'open') openMenu = `deck-${deck.id}`;
+										else if (openMenu === `deck-${deck.id}`) openMenu = '';
+									}}
+								>
+									<button type="button" role="menuitem" onclick={() => openDeckForm(deck)}><Pencil size={15} />Edit</button>
+									<button type="button" role="menuitem" class="delete-item" onclick={() => void deleteDeck(deck)}><Trash2 size={15} />Delete</button>
+								</Popover>
 							</div>{/if}
 						</li>
 					{/each}
@@ -366,6 +382,7 @@
 					{:else}
 						<ul class="card-list">
 							{#each visibleCards as card (card.id)}
+								{@const cardMenuId = `card-actions-${card.id}`}
 								<li>
 									<div class="card-copy">
 										<p>{#each textParts(card.content) as part}{#if part.match}<mark>{activeTab === 'black' ? formatBlackCardText(part.text) : part.text}</mark>{:else}{activeTab === 'black' ? formatBlackCardText(part.text) : part.text}{/if}{/each}</p>
@@ -377,15 +394,35 @@
 										{/if}
 									</div>
 									{#if canEdit}<div class="menu-anchor">
-										<button class="icon-button menu-trigger" type="button" aria-label="Card actions" aria-expanded={openMenu === `card-${card.id}`} onclick={() => (openMenu = openMenu === `card-${card.id}` ? '' : `card-${card.id}`)}>
+										<button
+											class="icon-button menu-trigger"
+											id={cardMenuId}
+											type="button"
+											aria-label="Card actions"
+											aria-haspopup="menu"
+											aria-expanded={openMenu === `card-${card.id}`}
+										>
 											<EllipsisVertical size={18} aria-hidden="true" />
 										</button>
-										{#if openMenu === `card-${card.id}`}
-											<div class="context-menu" role="menu">
-												<button type="button" role="menuitem" onclick={() => openCardForm(card)}><Pencil size={15} />Edit</button>
-												<button type="button" role="menuitem" class="delete-item" onclick={() => void deleteCard(card)}><Trash2 size={15} />Delete</button>
-											</div>
-										{/if}
+										<Popover
+											triggeredBy={`#${cardMenuId}`}
+											trigger="click"
+											placement="bottom-end"
+											strategy="fixed"
+											offset={6}
+											arrow={false}
+											role="menu"
+											class="row-action-menu"
+											classes={{ content: 'p-0' }}
+											isOpen={openMenu === `card-${card.id}`}
+											ontoggle={(event) => {
+												if (event.newState === 'open') openMenu = `card-${card.id}`;
+												else if (openMenu === `card-${card.id}`) openMenu = '';
+											}}
+										>
+											<button type="button" role="menuitem" onclick={() => openCardForm(card)}><Pencil size={15} />Edit</button>
+											<button type="button" role="menuitem" class="delete-item" onclick={() => void deleteCard(card)}><Trash2 size={15} />Delete</button>
+										</Popover>
 									</div>{/if}
 								</li>
 							{/each}
@@ -803,7 +840,6 @@
 	}
 
 	.menu-anchor {
-		position: relative;
 		flex: 0 0 auto;
 	}
 
@@ -812,26 +848,25 @@
 		background: transparent;
 	}
 
-	.context-menu {
-		position: absolute;
-		z-index: 5;
-		top: calc(100% + 0.2rem);
-		right: 0;
-		display: grid;
+	:global(.row-action-menu) {
+		box-sizing: border-box;
+		width: max-content;
 		min-width: 8rem;
-		padding: 0.25rem;
-		border: 1px solid var(--line);
-		background: white;
+		margin: 0;
+		border: 1px solid var(--line) !important;
+		border-radius: 0 !important;
+		background: white !important;
+		color: var(--ink) !important;
 		box-shadow: 0 0.5rem 1.25rem rgb(32 42 43 / 14%);
 	}
 
-	.context-menu button {
+	:global(.row-action-menu button) {
 		display: flex;
 		align-items: center;
 		gap: 0.55rem;
 		padding: 0.55rem 0.65rem;
 		border: 0;
-		background: transparent;
+		background: transparent !important;
 		color: var(--ink);
 		font: inherit;
 		font-size: 0.82rem;
@@ -839,11 +874,11 @@
 		cursor: pointer;
 	}
 
-	.context-menu button:hover {
-		background: #f1f6f3;
+	:global(.row-action-menu button:hover) {
+		background: #f1f6f3 !important;
 	}
 
-	.context-menu .delete-item {
+	:global(.row-action-menu .delete-item) {
 		color: #a63e2b;
 	}
 

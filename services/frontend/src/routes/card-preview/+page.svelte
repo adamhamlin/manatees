@@ -20,7 +20,7 @@
 		},
 		{ id: 'white-overflow', text: overlongCardText, watermark: 'SCROLL' }
 	];
-	const handCards = whiteCards.map((card) => ({ ...card, minFontSize: 3, maxFontSize: 21 }));
+	const handCards = whiteCards.map((card) => ({ ...card, minFontSize: 3, maxFontSize: 18 }));
 
 	const blackCards = [
 		{ id: 'black-short', text: 'Why am I Sticky?', watermark: 'BASE' },
