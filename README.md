@@ -63,6 +63,10 @@ or
 just local
 ```
 
+### Card Preview
+
+Visit `/card-preview` to view and develop style changes for card display, et al. You can experiment with font sizes, overflow, logo SVGs, etc.
+
 ## Download/Upload Custom Decks
 
 Download all custom decks in the DB into a JSON file under the git-ignored `db/backups/custom-decks` directory:
