@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ChevronDown } from 'lucide-svelte';
 	import { onMount } from 'svelte';
 	import ManateeLogo from '$lib/components/ManateeLogo.svelte';
 
@@ -11,6 +12,7 @@
 		interactive?: boolean;
 		cardStyle?: string;
 		label?: string;
+		minFontSize?: number;
 		maxFontSize?: number;
 		pickCount?: number;
 		selectionOrder?: number;
@@ -27,6 +29,7 @@
 		interactive = false,
 		cardStyle = '',
 		label,
+		minFontSize,
 		maxFontSize = 23,
 		pickCount,
 		selectionOrder,
@@ -36,6 +39,7 @@
 
 	let textBox: HTMLDivElement | undefined = $state();
 	let fontSize = $state(23);
+	let textOverflows = $state(false);
 	let resizeObserver: ResizeObserver | undefined;
 	let fitFrame = 0;
 
@@ -43,28 +47,37 @@
 	const accessibleText = $derived(faceDown ? 'Face-down card' : text.replace(/_+/g, ' blank '));
 
 	function fitText(): void {
-		if (!textBox || faceDown || !text.trim()) {
+		const element = textBox;
+		if (!element || faceDown || !text.trim()) {
+			textOverflows = false;
 			return;
 		}
 
-		let lower = 8;
-		const cardWidth = textBox.closest('.playing-card')?.clientWidth ?? textBox.clientWidth;
+		const cardWidth = element.closest('.playing-card')?.clientWidth ?? element.clientWidth;
 		let upper = Math.min(maxFontSize, Math.max(12, cardWidth * 0.13));
+		let lower = Math.min(upper, Math.max(minFontSize ?? (type === 'white' ? 4 : 8), cardWidth * 0.075));
+		const fits = (size: number): boolean => {
+			element.style.fontSize = `${size}px`;
+			return element.scrollHeight <= element.clientHeight && element.scrollWidth <= element.clientWidth;
+		};
 		let bestFit = lower;
 
-		while (upper - lower > 0.25) {
-			const candidate = (lower + upper) / 2;
-			textBox.style.fontSize = `${candidate}px`;
+		if (fits(lower)) {
+			while (upper - lower > 0.25) {
+				const candidate = (lower + upper) / 2;
 
-			if (textBox.scrollHeight <= textBox.clientHeight && textBox.scrollWidth <= textBox.clientWidth) {
-				bestFit = candidate;
-				lower = candidate;
-			} else {
-				upper = candidate;
+				if (fits(candidate)) {
+					bestFit = candidate;
+					lower = candidate;
+				} else {
+					upper = candidate;
+				}
 			}
 		}
 
 		fontSize = Math.floor(bestFit * 10) / 10;
+		element.style.fontSize = `${fontSize}px`;
+		textOverflows = element.scrollHeight > element.clientHeight || element.scrollWidth > element.clientWidth;
 	}
 
 	function scheduleTextFit(): void {
@@ -116,7 +129,24 @@
 			<span class="back-caption">MANATEES</span>
 		</div>
 	{:else}
-		<div class="card-copy" bind:this={textBox}>{text}</div>
+		<div class="card-copy-frame">
+			<div
+				class="card-copy"
+				class:white-card-copy={type === 'white'}
+				class:scrollable={textOverflows}
+				bind:this={textBox}
+				onscroll={() => {
+					if (textBox && textBox.scrollHeight > textBox.clientHeight) {
+						textOverflows = true;
+					}
+				}}
+			>{text}</div>
+		</div>
+		{#if textOverflows}
+			<span class="card-scroll-indicator" aria-hidden="true">
+				<ChevronDown size={14} strokeWidth={2.5} />
+			</span>
+		{/if}
 	{/if}
 	{#if !faceDown}
 		<div class="card-footer" aria-hidden="true">
@@ -217,9 +247,16 @@
 		background-blend-mode: normal, multiply;
 	}
 
-	.card-copy {
+	.card-copy-frame {
 		position: absolute;
 		inset: 0.96rem 0.82rem 2.65rem;
+		min-width: 0;
+		min-height: 0;
+	}
+
+	.card-copy {
+		position: absolute;
+		inset: 0;
 		overflow: auto;
 		font-family: Arial, Helvetica, sans-serif;
 		font-size: var(--card-font-size, 23px);
@@ -230,6 +267,31 @@
 		overflow-wrap: anywhere;
 		word-break: normal;
 		scrollbar-width: thin;
+	}
+
+	.card-copy.white-card-copy {
+		overflow: hidden;
+	}
+
+	.card-copy.white-card-copy.scrollable {
+		overflow-y: auto;
+	}
+
+	.card-scroll-indicator {
+		position: absolute;
+		right: clamp(0.3rem, 4.8cqi, 0.72rem);
+		bottom: 1.4rem;
+		z-index: 1;
+		display: grid;
+		width: 1.35rem;
+		height: 1.35rem;
+		place-items: center;
+		border: 1px solid rgb(32 42 43 / 20%);
+		border-radius: 50%;
+		background: var(--card-paper);
+		color: var(--card-ink);
+		box-shadow: 0 1px 3px rgb(22 33 31 / 18%);
+		pointer-events: none;
 	}
 
 	.card-footer {

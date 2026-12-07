@@ -12,12 +12,14 @@ import { get } from 'svelte/store';
 import { match } from 'ts-pattern';
 
 import type { ActiveGameState } from '$lib/game/active-game.types';
-import { connectToGame } from '$lib/game/game.utils';
+import { ManateesGameWebSocketClient, type GameWebSocketConnectionStatus } from '$lib/game/game-websocket.client';
 import type { PreGameState } from '$lib/game/pre-game.types';
 import { currentUser } from '$lib/utils/current-user.utils';
 import { dismissToast, showErrorToast, showWarningToast } from '$lib/utils/toast.utils';
 
 type GameSessionState = {
+  connectionStatus: GameWebSocketConnectionStatus;
+  showConnectionStatus: boolean;
   adminUser: User | undefined;
   playersAndScores: PlayersAndScores;
   gamePhase: GameplayState | undefined;
@@ -49,8 +51,12 @@ type GameSession = {
   setGameConfig: (gameConfig: GameSettings) => void;
 };
 
+const CONNECTION_STATUS_DELAY_MS = 5_000;
+
 export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: GameSessionOptions): GameSession {
   const state = $state<GameSessionState>({
+    connectionStatus: 'connecting',
+    showConnectionStatus: false,
     adminUser: undefined,
     playersAndScores: {},
     gamePhase: undefined,
@@ -66,8 +72,30 @@ export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: 
     gameConfig: undefined,
     isGameStarted: false,
   });
-  let socket: WebSocket | undefined;
+  let socketClient: ManateesGameWebSocketClient | undefined;
   let activeGameId: string | undefined;
+  let connectionStatusTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function updateConnectionStatus(status: GameWebSocketConnectionStatus): void {
+    state.connectionStatus = status;
+    if (status === 'connected' || status === 'disconnected') {
+      if (connectionStatusTimer) {
+        clearTimeout(connectionStatusTimer);
+        connectionStatusTimer = undefined;
+      }
+      state.showConnectionStatus = false;
+      return;
+    }
+
+    if (!connectionStatusTimer) {
+      connectionStatusTimer = setTimeout(() => {
+        connectionStatusTimer = undefined;
+        if (state.connectionStatus === 'connecting' || state.connectionStatus === 'reconnecting') {
+          state.showConnectionStatus = true;
+        }
+      }, CONNECTION_STATUS_DELAY_MS);
+    }
+  }
 
   const isAdmin = (): boolean => Boolean(state.adminUser && get(currentUser)?.id === state.adminUser.id);
 
@@ -259,23 +287,26 @@ export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: 
     },
     connect(gameId: string): void {
       activeGameId = gameId;
-      try {
-        socket = connectToGame(gameId, handleMessage);
-      } catch (error) {
-        showErrorToast('Unable to connect to game room.', error);
-      }
+      socketClient?.disconnect();
+      socketClient = new ManateesGameWebSocketClient(gameId, handleMessage, updateConnectionStatus, (error) =>
+        showErrorToast('Unable to connect to game room.', error)
+      );
+      updateConnectionStatus('connecting');
+      socketClient.connect();
     },
     disconnect(): void {
-      socket?.close();
-      socket = undefined;
       activeGameId = undefined;
+      socketClient?.disconnect();
+      socketClient = undefined;
+      if (connectionStatusTimer) {
+        clearTimeout(connectionStatusTimer);
+        connectionStatusTimer = undefined;
+      }
+      state.showConnectionStatus = false;
+      state.connectionStatus = 'disconnected';
     },
     send(event: ClientGameEvent): boolean {
-      if (socket?.readyState !== WebSocket.OPEN) {
-        return false;
-      }
-      socket.send(JSON.stringify(event));
-      return true;
+      return socketClient?.send(event) ?? false;
     },
     setGameConfig(gameConfig: GameSettings): void {
       state.gameConfig = gameConfig;

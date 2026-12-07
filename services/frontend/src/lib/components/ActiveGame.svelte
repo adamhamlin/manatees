@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { ChevronDown, ChevronUp } from 'lucide-svelte';
+	import { Popover } from 'flowbite-svelte';
 	import type { ClientGameEvent, DeckSearchHit, User, UserWithProfile, WhiteCard } from '@manatees/shared/types';
 	import { apiClient } from '$lib/api/api-client';
 	import ManateeLogo from '$lib/components/ManateeLogo.svelte';
@@ -147,16 +148,6 @@
 
 	onMount(() => {
 		void loadDeckWatermarks();
-
-		const handleClickOutside = (event: MouseEvent) => {
-			const target = event.target;
-			if (openPlayerMenuId && (!(target instanceof Element) || !target.closest('.player-row-menu'))) {
-				openPlayerMenuId = undefined;
-			}
-		};
-
-		window.addEventListener('click', handleClickOutside);
-		return () => window.removeEventListener('click', handleClickOutside);
 	});
 
 	async function loadDeckWatermarks(): Promise<void> {
@@ -182,10 +173,6 @@
 			// At the pick limit, the oldest selection is replaced
 			selectedCardIds = [...selectedCardIds, cardId].slice(-gameState.blackCard.pickCount);
 		}
-	}
-
-	function togglePlayerMenu(playerId: string): void {
-		openPlayerMenuId = openPlayerMenuId === playerId ? undefined : playerId;
 	}
 
 	function isWinningSubmission(submission: WhiteCard[]): boolean {
@@ -252,6 +239,8 @@
 			{/if}
 			<ol class="player-list">
 				{#each players as player (player.user.id)}
+					{@const playerMenuTriggerId = `player-actions-${player.user.id}`}
+					{@const playerIsCurrentUser = player.user.id === currentUser?.id}
 					{@const playerIsJudge = player.user.id === gameState.judge?.id}
 					{@const playerIsWinner = player.user.id === gameState.roundResult?.winner.id}
 					{@const playerHasPlayed =
@@ -262,16 +251,16 @@
 						class:winner-player={playerIsWinner}
 						class:disconnected-player={playerIsDisconnected}
 					>
-						{#if currentUser?.isAdmin && player.user.id !== currentUser.id}
+						{#if currentUser?.isAdmin}
 							<div class="player-row-menu">
 								<button
 									class="player-row-trigger"
+									id={playerMenuTriggerId}
 									type="button"
 									aria-label={`Open actions for ${displayName(player.user)}`}
 									aria-haspopup="menu"
 									aria-expanded={openPlayerMenuId === player.user.id}
 									title={`Player actions for ${displayName(player.user)}`}
-									onclick={() => togglePlayerMenu(player.user.id)}
 								>
 									<div class="player-name">
 										<span class="player-mark" aria-hidden="true">{displayName(player.user).slice(0, 1).toUpperCase()}</span>
@@ -295,24 +284,42 @@
 										<strong class="score">{player.score}</strong>
 									</div>
 								</button>
-								{#if openPlayerMenuId === player.user.id}
-									<div class="player-menu" role="menu">
+								<Popover
+									triggeredBy={`#${playerMenuTriggerId}`}
+									trigger="click"
+									placement="right-start"
+									strategy="fixed"
+									offset={8}
+									arrow={false}
+									role="menu"
+									class="player-menu"
+									classes={{ content: 'p-0' }}
+									isOpen={openPlayerMenuId === player.user.id}
+									ontoggle={(event) => {
+										if (event.newState === 'open') {
+											openPlayerMenuId = player.user.id;
+										} else if (openPlayerMenuId === player.user.id) {
+											openPlayerMenuId = undefined;
+										}
+									}}
+								>
+									<button type="button" role="menuitem" onclick={() => {
+										openPlayerMenuId = undefined;
+										onRequestChangeScore(player.user.id);
+									}}>Change score</button>
+									{#if !playerIsCurrentUser && gameState.gamePhase === 'playing' && player.isHuman && !playerIsJudge && !playerHasPlayed}
 										<button type="button" role="menuitem" onclick={() => {
 											openPlayerMenuId = undefined;
-											onRequestChangeScore(player.user.id);
-										}}>Change score</button>
-						{#if gameState.gamePhase === 'playing' && player.isHuman && !playerIsJudge && !playerHasPlayed}
-							<button type="button" role="menuitem" onclick={() => {
-								openPlayerMenuId = undefined;
-								onAutoPlayPlayer(player.user.id);
-							}}>Auto play</button>
-						{/if}
+											onAutoPlayPlayer(player.user.id);
+										}}>Auto play</button>
+									{/if}
+									{#if !playerIsCurrentUser}
 										<button type="button" role="menuitem" onclick={() => {
 											openPlayerMenuId = undefined;
 											onRemovePlayer(player.user.id);
 										}}>Remove player</button>
-									</div>
-								{/if}
+									{/if}
+								</Popover>
 							</div>
 						{:else}
 							<div class="player-row-content">
@@ -480,6 +487,7 @@
 								text={card.content}
 								type="white"
 								watermark={deckWatermarks[card.deckId]}
+								minFontSize={3}
 								maxFontSize={21}
 								selected={canPickCards && selectedCardIds.includes(card.id)}
 								selectionOrder={pickCount > 1 ? selectedCardIds.indexOf(card.id) + 1 : undefined}
@@ -693,27 +701,25 @@
 		outline-offset: -2px;
 	}
 
-	.player-row-menu:has(.player-menu) .player-row-trigger {
-		background: rgb(8 126 120 / 8%);
-	}
-
 	.player-row-content {
 		cursor: default;
 	}
 
-	.player-menu {
-		position: absolute;
-		z-index: 3;
-		top: calc(100% + 0.2rem);
-		right: 0;
+	:global(.player-menu) {
+		box-sizing: border-box;
+		width: max-content;
 		min-width: 9rem;
-		padding: 0.25rem;
+		max-width: calc(100vw - 1rem);
+		margin: 0;
+		padding: 0;
 		border: 1px solid var(--line);
+		border-radius: 0;
 		background: var(--paper);
+		color: var(--ink);
 		box-shadow: 0 0.5rem 1.25rem rgb(32 42 43 / 16%);
 	}
 
-	.player-menu button {
+	:global(.player-menu button) {
 		width: 100%;
 		padding: 0.55rem 0.65rem;
 		border: 0;
@@ -726,15 +732,15 @@
 		cursor: pointer;
 	}
 
-	.player-menu button:hover {
+	:global(.player-menu button:hover) {
 		background: #fff0e8;
 	}
 
-	.player-menu button:first-child {
+	:global(.player-menu button:first-child) {
 		color: var(--sea);
 	}
 
-	.player-menu button:first-child:hover {
+	:global(.player-menu button:first-child:hover) {
 		background: var(--sea-soft);
 	}
 

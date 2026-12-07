@@ -5,6 +5,7 @@ import { FastifyInstance } from 'super-simple-fastify-server';
 import { z } from 'zod';
 
 import { getUser, getZodResponseSchema, zodSuccessResponseSchema } from '@common/utils/utils';
+import { setupWebSocketHeartbeat } from '@common/utils/websocket-heartbeat';
 
 import { gameEventChannel, GameEvents } from './events/event.internal';
 import { GameService } from './game.service';
@@ -86,6 +87,10 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
       const { gameId } = request.params;
       const user = await getUser(request);
       const player = new HumanPlayer(user, socket);
+
+      setupWebSocketHeartbeat(socket, () => {
+        request.log.warn({ gameId, userId: user.id }, 'WebSocket heartbeat timed out; terminating connection');
+      });
 
       await gameService.createOrJoinGame(gameId, player);
     }

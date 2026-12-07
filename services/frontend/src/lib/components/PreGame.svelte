@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { Popover } from 'flowbite-svelte';
-	import { Check, Copy, X } from 'lucide-svelte';
+	import { Check, Copy, ExternalLink, X } from 'lucide-svelte';
 	import { debounce, shuffle } from 'radashi';
 	import { match } from 'ts-pattern';
 
@@ -277,7 +277,13 @@ import type { PreGameState } from '$lib/game/pre-game.types';
 
 	{#if gameState.gameConfig}
 		<section class="panel deck-panel">
-			<h2>Decks <span class="deck-count">{selectedDeckIds.length} selected</span></h2>
+			<div class="deck-panel-heading">
+				<h2>Decks <span class="deck-count">{selectedDeckIds.length} selected</span></h2>
+				<a class="deck-library-link" href="/deck-library" target="_blank" rel="noopener noreferrer">
+					Deck Library
+					<ExternalLink size={14} aria-hidden="true" />
+				</a>
+			</div>
 			{#if isLoadingDecks}
 				<p class="muted">Loading available decks...</p>
 			{:else}
@@ -428,10 +434,28 @@ import type { PreGameState } from '$lib/game/pre-game.types';
 		font-size: 1.1rem;
 	}
 
-	.deck-panel h2 {
+	.deck-panel-heading {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	.deck-panel-heading h2 {
 		display: flex;
 		align-items: baseline;
 		gap: 0.6rem;
+	}
+
+	.deck-library-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		flex: 0 0 auto;
+		color: var(--color-primary-dark);
+		font-size: 0.9rem;
+		font-weight: 600;
+		font-style: italic;
 	}
 
 	.deck-count {
