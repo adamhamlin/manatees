@@ -31,7 +31,7 @@ services:
       dockerfile: services/backend/Dockerfile
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://fallon:${PGPASSWORD}@db:5432/manatees?schema=app
+      DATABASE_URL: postgresql://fallon:${PGPASSWORD?:Must set PGPASSWORD in environment}@db:5432/manatees?schema=app
     command: sh -c 'npx prisma migrate deploy --schema services/backend/prisma/schema.prisma && npm start --workspace @manatees/backend'
     ports:
       - '3456:3456'

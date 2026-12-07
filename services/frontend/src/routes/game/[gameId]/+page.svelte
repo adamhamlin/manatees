@@ -292,6 +292,13 @@
 				</div>
 			{/if}
 		</header>
+		{#if gameSession.state.showConnectionStatus}
+			<p class="connection-status" role="status" aria-live="polite">
+				{gameSession.state.connectionStatus === 'connecting'
+					? 'Connecting to the game...'
+					: 'Connection interrupted. Reconnecting...'}
+			</p>
+		{/if}
 
 		{#if myJoinRequest}
 			<div class="join-waiting" role="status">
@@ -445,7 +452,7 @@
 		width: 100vw;
 		margin-left: calc(50% - 50vw);
 		padding-left: calc(16rem + 0.55rem);
-		padding-right: max(2rem, calc((100vw - 76rem) / 2));
+		padding-right: 2rem;
 	}
 
 	.eyebrow {
@@ -455,6 +462,16 @@
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
 		color: var(--color-primary);
+	}
+
+	.connection-status {
+		margin: 0;
+		padding: 0.75rem 1rem;
+		border: 1px solid #e5a33c;
+		border-radius: 0.5rem;
+		background: #fff5df;
+		color: #70400c;
+		text-align: center;
 	}
 
 	h1 {

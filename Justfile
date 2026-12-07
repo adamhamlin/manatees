@@ -3,6 +3,19 @@ set dotenv-load
 default:
   just --list
 
+# Start up the app for development (automatically watch for changes)
+dev:
+  just db
+  npx concurrently "just server" "just ui" --names="API,UI"
+
+# Start up the app for development without the need for publicly-exposed
+# endpoints
+local:
+  MANATEES_APP_URL=http://localhost:5173 \
+  MANATEES_API_URL=http://localhost:3456 \
+  MANATEES_ALLOW_DEV_LOGINS=true \
+  just dev
+
 # Start all (or select) applications services
 up *services:
   docker compose up --build --wait {{services}}
@@ -37,7 +50,9 @@ resetdb:
 
 # Start the backend server in development mode
 server:
-  MANATEES_SERVER_FLAGS="--watch" just backend npm start
+  @DATABASE_URL="postgresql://fallon:${PGPASSWORD?:Must set PGPASSWORD in environment}@localhost:5432/manatees?schema=app" \
+  MANATEES_SERVER_FLAGS="--watch" \
+  just backend npm start
 
 # Run the frontend application in develeopment mode
 ui:

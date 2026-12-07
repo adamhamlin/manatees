@@ -18,7 +18,6 @@ Create a local `.env` file. Replace placeholders with your own credentials; do n
 MANATEES_APP_URL=https://<your-public-frontend-host>
 MANATEES_API_URL=https://<your-public-backend-host>
 PGPASSWORD=<random/arbitrary-password-for-the-DB>
-DATABASE_URL="postgresql://fallon:${PGPASSWORD}@localhost:5432/manatees?schema=app"
 MANATEES_AUTH_SECRET=<random/arbitrary-secret-value>
 GOOGLE_CLIENT_ID=<your-oauth-client-id>
 GOOGLE_CLIENT_SECRET=<your-client-secret>
@@ -35,29 +34,33 @@ After creating `.env`, build and run the full compose stack:
 just up
 ```
 
-You will probably need a secure tunnel to expose your local services to the public internet (e.g., `ngrok` or `cloudflared`).
+You will probably need a secure tunnel or similar to expose your local services to the public internet (e.g., `ngrok` or `cloudflared`).
 
 To stop the stack, run `just down`. The database volume is retained.
 
 ## Local Development
 
-For local development without tunnels, update `.env` to use `MANATEES_APP_URL=http://localhost:5173` and `MANATEES_API_URL=http://localhost:3456`. You'll probably also want `MANATEES_ALLOW_DEV_LOGINS=true`
+Run the frontend/backend and watch for changes—with or without public URLs
 
 First time only:
 
 ```sh
 just install clean
-just db
 ```
 
-Run each command below in its own terminal:
+Choose one of the folloing:
 
 ```sh
-just server
+# With public URLs
+just dev
 ```
 
+or
+
 ```sh
-just ui
+# Without public URLs
+# Access the app at http://localhost:5173
+just local
 ```
 
 ## Download/Upload Custom Decks

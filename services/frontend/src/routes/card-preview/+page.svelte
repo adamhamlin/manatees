@@ -4,6 +4,12 @@
 
 	let selectedCard = $state('white-short');
 
+	const overlongCardText = Array.from(
+		{ length: 80 },
+		(_, index) =>
+			`Another unnecessary detail in this deliberately overlong response, numbered ${index + 1}, continues the story well beyond what belongs on a card.`
+	).join(' ');
+
 	const whiteCards = [
 		{ id: 'white-short', text: 'Illegal immigrants.', watermark: 'BASE' },
 		{ id: 'white-medium', text: 'A fat bald man from the internet.', watermark: 'HOLIDAY' },
@@ -11,8 +17,10 @@
 			id: 'white-long',
 			text: 'The unbelievably long consequence of an excessively complicated plan, involving an international committee, several suspiciously specific spreadsheets, and one person who insisted the whole thing would be easy.',
 			watermark: 'LONG TEXT DECK'
-		}
+		},
+		{ id: 'white-overflow', text: overlongCardText, watermark: 'SCROLL' }
 	];
+	const handCards = whiteCards.map((card) => ({ ...card, minFontSize: 3, maxFontSize: 21 }));
 
 	const blackCards = [
 		{ id: 'black-short', text: 'Why am I Sticky?', watermark: 'BASE' },
@@ -22,7 +30,8 @@
 			text: '___ is a sure sign of ___,\nunless you are ___. Then it is probably just ___.',
 			watermark: 'PROMPTS',
 			pickCount: 2
-		}
+		},
+		{ id: 'black-overflow', text: overlongCardText, watermark: 'SCROLL' }
 	];
 </script>
 
@@ -78,6 +87,21 @@
 					interactive
 					selected={selectedCard === card.id}
 					onSelect={() => (selectedCard = selectedCard === card.id ? '' : card.id)}
+				/>
+			{/each}
+		</div>
+	</section>
+
+	<section aria-labelledby="hand-title">
+		<h2 id="hand-title">Your cards (hand size)</h2>
+		<div class="hand-preview">
+			{#each handCards as card (card.id)}
+				<PlayingCard
+					text={card.text}
+					type="white"
+					watermark={card.watermark}
+					minFontSize={card.minFontSize}
+					maxFontSize={card.maxFontSize}
 				/>
 			{/each}
 		</div>
@@ -191,6 +215,24 @@
 		padding-inline: 0.65rem;
 	}
 
+	.hand-preview {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.45rem;
+		min-width: 0;
+		padding: 0.65rem;
+		overflow-x: auto;
+		overflow-y: hidden;
+		scrollbar-width: thin;
+	}
+
+	.hand-preview :global(.playing-card) {
+		flex: 1 1 0;
+		width: 100%;
+		min-width: 0;
+		max-width: 9rem;
+	}
+
 	.face-down-grid {
 		width: min(100%, 24rem);
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -209,6 +251,11 @@
 			.card-grid {
 				grid-template-columns: repeat(2, minmax(0, 1fr));
 				gap: 0.7rem;
+			}
+
+			.hand-preview :global(.playing-card) {
+				flex: 0 0 min(9rem, 42vw);
+				width: min(9rem, 42vw);
 			}
 	}
 </style>
