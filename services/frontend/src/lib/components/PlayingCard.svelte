@@ -8,6 +8,7 @@
 		type: 'white' | 'black';
 		selected?: boolean;
 		faceDown?: boolean;
+		flipOnReveal?: boolean;
 		disabled?: boolean;
 		interactive?: boolean;
 		cardStyle?: string;
@@ -25,6 +26,7 @@
 		type,
 		selected = false,
 		faceDown = false,
+		flipOnReveal = false,
 		disabled = false,
 		interactive = false,
 		cardStyle = '',
@@ -117,51 +119,79 @@
 </script>
 
 
-{#snippet cardContents()}
-	{#if faceDown}
+{#snippet cardFrontContents()}
+	<div class="card-copy-frame">
 		<div
-			class="card-back"
-			class:white-card-back={type === 'white'}
-			class:black-card-back={type === 'black'}
-			aria-hidden="true"
-		>
-			<ManateeLogo mFontStyle="humanist" blackCardBack={type === 'black'} />
-			<span class="back-caption">MANATEES</span>
-		</div>
-	{:else}
-		<div class="card-copy-frame">
-			<div
-				class="card-copy"
-				class:white-card-copy={type === 'white'}
-				class:scrollable={textOverflows}
-				bind:this={textBox}
-				onscroll={() => {
-					if (textBox && textBox.scrollHeight > textBox.clientHeight) {
-						textOverflows = true;
-					}
-				}}
-			>{text}</div>
-		</div>
-		{#if textOverflows}
-			<span class="card-scroll-indicator" aria-hidden="true">
-				<ChevronDown size={14} strokeWidth={2.5} />
-			</span>
-		{/if}
+			class="card-copy"
+			class:white-card-copy={type === 'white'}
+			class:scrollable={textOverflows}
+			bind:this={textBox}
+			onscroll={() => {
+				if (textBox && textBox.scrollHeight > textBox.clientHeight) {
+					textOverflows = true;
+				}
+			}}
+		>{text}</div>
+	</div>
+	{#if textOverflows}
+		<span class="card-scroll-indicator" aria-hidden="true">
+			<ChevronDown size={14} strokeWidth={2.5} />
+		</span>
 	{/if}
-	{#if !faceDown}
-		<div class="card-footer" aria-hidden="true">
-			<span class="brand-mark" class:watermarked={watermark}>{watermark || 'M'}</span>
-			<span class="brand-name">MANATEES</span>
-		</div>
-	{/if}
-	{#if type === 'black' && !faceDown && pickCount !== undefined && pickCount > 1}
+	<div class="card-footer" aria-hidden="true">
+		<span class="brand-mark" class:watermarked={watermark}>{watermark || 'M'}</span>
+		<span class="brand-name">MANATEES</span>
+	</div>
+	{#if type === 'black' && pickCount !== undefined && pickCount > 1}
 		<div class="pick-badge" aria-label={`Pick ${pickCount}`}>
 			<span>PICK</span>
 			<strong>{pickCount}</strong>
 		</div>
 	{/if}
+{/snippet}
+
+{#snippet cardBackContents()}
+	<div
+		class="card-back"
+		class:white-card-back={type === 'white'}
+		class:black-card-back={type === 'black'}
+		aria-hidden="true"
+	>
+		<ManateeLogo mFontStyle="humanist" blackCardBack={type === 'black'} />
+		<span class="back-caption">MANATEES</span>
+	</div>
+{/snippet}
+
+{#snippet cardContents()}
+	{#if faceDown}
+		{@render cardBackContents()}
+	{:else}
+		{@render cardFrontContents()}
+	{/if}
 	{#if selectionOrder !== undefined && selectionOrder > 0}
 		<span class="selection-order" aria-hidden="true">{selectionOrder}</span>
+	{/if}
+{/snippet}
+
+{#snippet animatedCardContents()}
+	<div class="card-flipper" class:face-down={faceDown}>
+		<div class="card-flip-face card-flip-front" aria-hidden={faceDown}>
+			{@render cardFrontContents()}
+		</div>
+		<div class="card-flip-face card-flip-back" aria-hidden={!faceDown}>
+			{@render cardBackContents()}
+		</div>
+	</div>
+	{#if selectionOrder !== undefined && selectionOrder > 0}
+		<span class="selection-order" aria-hidden="true">{selectionOrder}</span>
+	{/if}
+{/snippet}
+
+{#snippet renderedCardContents()}
+	{#if flipOnReveal}
+		{@render animatedCardContents()}
+	{:else}
+		{@render cardContents()}
 	{/if}
 {/snippet}
 
@@ -171,6 +201,7 @@
 		class:white-card={type === 'white'}
 		class:black-card={type === 'black'}
 		class:face-down={faceDown}
+		class:flip-on-reveal={flipOnReveal}
 		class:card-pressed={selected}
 		class:disabled={isDisabled}
 		type="button"
@@ -180,7 +211,7 @@
 		style={`--card-font-size: ${fontSize}px; ${cardStyle}`}
 		onclick={() => onSelect?.()}
 	>
-		{@render cardContents()}
+		{@render renderedCardContents()}
 	</button>
 {:else}
 	<div
@@ -188,11 +219,12 @@
 		class:white-card={type === 'white'}
 		class:black-card={type === 'black'}
 		class:face-down={faceDown}
+		class:flip-on-reveal={flipOnReveal}
 		class:disabled={disabled}
 		style={`--card-font-size: ${fontSize}px; ${cardStyle}`}
 		aria-label={label ?? accessibleText}
 	>
-		{@render cardContents()}
+		{@render renderedCardContents()}
 	</div>
 {/if}
 
@@ -223,6 +255,35 @@
 			0 2px 4px rgb(22 33 31 / 8%),
 			inset 0 0 0 1px rgb(255 255 255 / 72%);
 		transition: transform 220ms cubic-bezier(0.2, 0.75, 0.25, 1), box-shadow 220ms ease, outline-color 160ms ease;
+	}
+
+	.playing-card.flip-on-reveal {
+		perspective: 1000px;
+	}
+
+	.card-flipper {
+		position: absolute;
+		inset: 0;
+		transform-style: preserve-3d;
+	}
+
+	.card-flipper:not(.face-down) {
+		transition: transform 2.5s cubic-bezier(0.2, 0.75, 0.25, 1);
+	}
+
+	.card-flipper.face-down {
+		transform: rotateY(180deg);
+	}
+
+	.card-flip-face {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		backface-visibility: hidden;
+	}
+
+	.card-flip-back {
+		transform: rotateY(180deg);
 	}
 
 	.black-card {
@@ -482,7 +543,8 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.playing-card {
+		.playing-card,
+		.card-flipper {
 			transition: none;
 		}
 	}

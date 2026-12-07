@@ -8,6 +8,7 @@ RUN HUSKY=0 npm ci --include-workspace-root --workspace @manatees/frontend --wor
 ARG MANATEES_API_URL
 ARG MANATEES_APP_URL
 ARG MANATEES_ALLOW_DEV_LOGINS
+ARG MANATEES_IGNORE_NON_HUMAN_CONSTRAINTS
 RUN npm run build --workspace @manatees/frontend
 
 ENV NODE_ENV=production

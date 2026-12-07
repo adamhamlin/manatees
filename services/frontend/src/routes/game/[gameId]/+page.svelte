@@ -6,6 +6,7 @@
 	import { assertCondition, assertDefined } from '@manatees/shared/utils/misc.utils';
 
 	import { apiClient } from '$lib/api/api-client';
+	import { environment } from '$lib/environment';
 	import ActiveGame from '$lib/components/ActiveGame.svelte';
 	import GameCompletedDialog from '$lib/components/GameCompletedDialog.svelte';
 	import PreGame from '$lib/components/PreGame.svelte';
@@ -57,14 +58,12 @@
 			return;
 		}
 
-		const humanPlayerCount = Object.values(gameSession.state.playersAndScores).filter(
-			({ isHuman }) => isHuman
-		).length;
-		if (
-			gameSession.state.isGameStarted &&
-			player.isHuman &&
-				humanPlayerCount - 1 < configuration.game.players.minHumanPlayers
-		) {
+		const players = Object.values(gameSession.state.playersAndScores);
+		const humanPlayerCount = players.filter(({ isHuman }) => isHuman).length;
+		const wouldHaveTooFewHumanPlayers = environment.ignoreNonHumanConstraints
+			? players.length - 1 < configuration.game.players.minHumanPlayers
+			: player.isHuman && humanPlayerCount - 1 < configuration.game.players.minHumanPlayers;
+		if (gameSession.state.isGameStarted && wouldHaveTooFewHumanPlayers) {
 			playerToRemove = {
 				id: playerId,
 				name: player.user.displayName || player.user.name

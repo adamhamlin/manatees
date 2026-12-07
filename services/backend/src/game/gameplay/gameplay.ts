@@ -205,6 +205,13 @@ export class Gameplay {
       },
     });
 
+    // If MANATEES_IGNORE_NON_HUMAN_CONSTRAINTS: Select a winner at random
+    if (!this.judgePicker.getCurrentJudge().isHuman()) {
+      const randomSubmission = shuffle([...allPlayedCardsMap.values()])[0];
+      assertDefined(randomSubmission, 'Expected a submission for the automated judge to select');
+      this.judgeWaiter.signal(randomSubmission.map((card) => card.id));
+    }
+
     const cardsPickedByJudge = await this.judgeWaiter.wait();
     const { winner, winningCards } = this.getRoundWinnerInfo(cardsPickedByJudge, allPlayedCardsMap);
     winner.incrementScore();
@@ -252,7 +259,7 @@ export class Gameplay {
 
   private playCardsForRandoPlayers(): void {
     this.gamePlayers.forEachPlayer((player) => {
-      if (!player.isHuman()) {
+      if (!player.isHuman() && !this.playerIsJudge(player)) {
         const cards = player.chooseRandomCardsFromHand(this.#blackCard.pickCount);
         this.handlePlayerEvent(player, {
           type: 'cardsPlayed',

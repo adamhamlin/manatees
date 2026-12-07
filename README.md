@@ -22,6 +22,7 @@ MANATEES_AUTH_SECRET=<random/arbitrary-secret-value>
 GOOGLE_CLIENT_ID=<your-oauth-client-id>
 GOOGLE_CLIENT_SECRET=<your-client-secret>
 MANATEES_ALLOW_DEV_LOGINS=false  # set true if you don't want to mess with Google OAuth
+MANATEES_IGNORE_NON_HUMAN_CONSTRAINTS=false # set true to exercise full game flows by yourself (winning cards selected at random)
 ```
 
 This project uses Google OAuth the the primary ID provider. For the OAuth redirect URI, register `MANATEES_API_URL` followed by `/auth/google/callback`.

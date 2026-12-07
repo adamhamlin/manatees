@@ -1,3 +1,4 @@
+import { configuration } from '@manatees/shared/utils/configuration';
 import { DeepSet } from 'deep-equality-data-structures';
 import { shuffle } from 'radashi';
 
@@ -31,9 +32,11 @@ export class JudgePicker {
     }
     const newJudge = this.getCurrentJudge();
 
-    // Non-human players obvi can't judge, but also don't allow the same judge twice in a row,
+    const isValidJudge = newJudge.isHuman() || configuration.game.ignoreNonHumanConstraints;
+
+    // New judge must be valid, but also don't allow the same judge twice in a row,
     // which may occur if a player/players left
-    if (!newJudge.isHuman() || newJudge.user.id === currentJudge.user.id) {
+    if (!isValidJudge || newJudge.user.id === currentJudge.user.id) {
       this.setNextJudge();
     }
   }

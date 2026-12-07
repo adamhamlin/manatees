@@ -12,6 +12,7 @@
 	} from '@manatees/shared/types';
 	import { assertCondition, assertDefined } from '@manatees/shared/utils/misc.utils';
 	import { apiClient } from '$lib/api/api-client';
+	import { environment } from '$lib/environment';
 import type { PreGameState } from '$lib/game/pre-game.types';
 	import { showErrorToast, showSuccessToast } from '$lib/utils/toast.utils';
 
@@ -23,7 +24,7 @@ import type { PreGameState } from '$lib/game/pre-game.types';
 
 	let { gameId, gameState, isAdmin }: Props = $props();
 
-	const minimumHumanPlayers = configuration.game.players.minHumanPlayers;
+	const minimumHumanPlayerCount = configuration.game.players.minHumanPlayers;
 	const randoPlayerNames = shuffle([
 		'Rando Cardrissian',
 		'Rando Cardrissian, Jr.',
@@ -51,6 +52,10 @@ import type { PreGameState } from '$lib/game/pre-game.types';
 	const players = $derived(Object.entries(gameState.playersAndScores));
 	const isAtPlayerLimit = $derived(players.length >= configuration.game.players.maxPlayers);
 	const humanPlayerCount = $derived(Object.values(gameState.playersAndScores).filter((player) => player.isHuman).length);
+	const playerCount = $derived(players.length);
+	const eligiblePlayerCount = $derived(
+		environment.ignoreNonHumanConstraints ? playerCount : humanPlayerCount
+	);
 	const isNumericSettingsValid = $derived(
 		Number.isInteger(handSize) &&
 			handSize >= configuration.game.hand.size.min &&
@@ -63,7 +68,7 @@ import type { PreGameState } from '$lib/game/pre-game.types';
 		void saveSettings();
 	});
 	const canStartGame = $derived(
-		humanPlayerCount >= minimumHumanPlayers &&
+		eligiblePlayerCount >= minimumHumanPlayerCount &&
 			selectedDeckIds.length > 0 &&
 			isNumericSettingsValid &&
 			!debouncedSaveSettings.isPending()
@@ -345,9 +350,9 @@ import type { PreGameState } from '$lib/game/pre-game.types';
 				{isStartingGame ? 'Starting...' : 'Start Game'}
 			</button>
     {/if}
-		{#if humanPlayerCount < minimumHumanPlayers}
+		{#if eligiblePlayerCount < minimumHumanPlayerCount}
 			<p class="start-requirement">
-				At least {minimumHumanPlayers} human players are required to start the game...
+				At least {minimumHumanPlayerCount} human players are required to start the game...
 			</p>
     {:else}
 		{#if isAdmin}
