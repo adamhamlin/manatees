@@ -488,7 +488,7 @@
 								type="white"
 								watermark={deckWatermarks[card.deckId]}
 								minFontSize={3}
-								maxFontSize={21}
+								maxFontSize={18}
 								selected={canPickCards && selectedCardIds.includes(card.id)}
 								selectionOrder={pickCount > 1 ? selectedCardIds.indexOf(card.id) + 1 : undefined}
 								interactive={canPickCards}
