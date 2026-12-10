@@ -1,3 +1,4 @@
+import { getZodResponseSchema, zodSuccessResponseSchema } from '@common/utils/utils';
 import {
   blackCardInputSchema,
   blackCardSchema,
@@ -15,8 +16,6 @@ import {
 import { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { FastifyInstance } from 'super-simple-fastify-server';
 import { z } from 'zod';
-
-import { getZodResponseSchema, zodSuccessResponseSchema } from '@common/utils/utils';
 
 import { CardsService } from './cards.service';
 
@@ -38,13 +37,13 @@ export async function cardsRoutes(app: FastifyInstance): Promise<void> {
         response: getZodResponseSchema(
           z.strictObject({
             decks: z.array(deckSearchHitSchema),
-          })
+          }),
         ),
       },
     },
     async (_request, _reply) => {
       return { decks: await cardsService.getDecks() };
-    }
+    },
   );
 
   app.withTypeProvider<ZodTypeProvider>().get(
@@ -52,7 +51,7 @@ export async function cardsRoutes(app: FastifyInstance): Promise<void> {
     {
       schema: { response: getZodResponseSchema(z.strictObject({ decks: z.array(deckSearchHitSchema) })) },
     },
-    async (request) => ({ decks: await cardsService.getOwnedDecks(request.auth.userId) })
+    async (request) => ({ decks: await cardsService.getOwnedDecks(request.auth.userId) }),
   );
 
   app.withTypeProvider<ZodTypeProvider>().get(
@@ -67,9 +66,9 @@ export async function cardsRoutes(app: FastifyInstance): Promise<void> {
       deckNames: await cardsService.getDecksContainingCardText(
         request.query.type,
         request.query.content,
-        request.query.excludeDeckId
+        request.query.excludeDeckId,
       ),
-    })
+    }),
   );
 
   app
@@ -77,7 +76,7 @@ export async function cardsRoutes(app: FastifyInstance): Promise<void> {
     .get(
       '/cards/search',
       { schema: { querystring: cardSearchQuerySchema, response: getZodResponseSchema(cardSearchResponseSchema) } },
-      async (request) => cardsService.searchCards(request.query)
+      async (request) => cardsService.searchCards(request.query),
     );
 
   app.withTypeProvider<ZodTypeProvider>().post(
@@ -88,7 +87,7 @@ export async function cardsRoutes(app: FastifyInstance): Promise<void> {
         response: getZodResponseSchema(customDeckWithCardsSchema),
       },
     },
-    async (request) => cardsService.createDeck(request.auth.userId, request.body)
+    async (request) => cardsService.createDeck(request.auth.userId, request.body),
   );
 
   app.withTypeProvider<ZodTypeProvider>().get(
@@ -99,7 +98,7 @@ export async function cardsRoutes(app: FastifyInstance): Promise<void> {
         response: getZodResponseSchema(deckWithCardsSchema),
       },
     },
-    async (request) => cardsService.getDeckById(request.params.deckId)
+    async (request) => cardsService.getDeckById(request.params.deckId),
   );
 
   app.withTypeProvider<ZodTypeProvider>().patch(
@@ -111,7 +110,7 @@ export async function cardsRoutes(app: FastifyInstance): Promise<void> {
         response: getZodResponseSchema(customDeckWithCardsSchema),
       },
     },
-    async (request) => cardsService.updateDeck(request.params.deckId, request.auth.userId, request.body)
+    async (request) => cardsService.updateDeck(request.params.deckId, request.auth.userId, request.body),
   );
 
   app.withTypeProvider<ZodTypeProvider>().delete(
@@ -122,7 +121,7 @@ export async function cardsRoutes(app: FastifyInstance): Promise<void> {
     async (request) => {
       await cardsService.deleteDeck(request.params.deckId, request.auth.userId);
       return { success: true };
-    }
+    },
   );
 
   app.withTypeProvider<ZodTypeProvider>().post(
@@ -134,7 +133,7 @@ export async function cardsRoutes(app: FastifyInstance): Promise<void> {
         response: getZodResponseSchema(whiteCardSchema),
       },
     },
-    async (request) => cardsService.createWhiteCard(request.params.deckId, request.auth.userId, request.body.content)
+    async (request) => cardsService.createWhiteCard(request.params.deckId, request.auth.userId, request.body.content),
   );
 
   app.withTypeProvider<ZodTypeProvider>().patch(
@@ -151,10 +150,10 @@ export async function cardsRoutes(app: FastifyInstance): Promise<void> {
         request.params.deckId,
         request.params.cardId,
         request.auth.userId,
-        request.body.content
+        request.body.content,
       );
       return { success: true };
-    }
+    },
   );
 
   app.withTypeProvider<ZodTypeProvider>().delete(
@@ -165,7 +164,7 @@ export async function cardsRoutes(app: FastifyInstance): Promise<void> {
     async (request) => {
       await cardsService.deleteWhiteCard(request.params.deckId, request.params.cardId, request.auth.userId);
       return { success: true };
-    }
+    },
   );
 
   app.withTypeProvider<ZodTypeProvider>().post(
@@ -182,8 +181,8 @@ export async function cardsRoutes(app: FastifyInstance): Promise<void> {
         request.params.deckId,
         request.auth.userId,
         request.body.content,
-        request.body.pickCount
-      )
+        request.body.pickCount,
+      ),
   );
 
   app.withTypeProvider<ZodTypeProvider>().patch(
@@ -201,10 +200,10 @@ export async function cardsRoutes(app: FastifyInstance): Promise<void> {
         request.params.cardId,
         request.auth.userId,
         request.body.content,
-        request.body.pickCount
+        request.body.pickCount,
       );
       return { success: true };
-    }
+    },
   );
 
   app.withTypeProvider<ZodTypeProvider>().delete(
@@ -215,6 +214,6 @@ export async function cardsRoutes(app: FastifyInstance): Promise<void> {
     async (request) => {
       await cardsService.deleteBlackCard(request.params.deckId, request.params.cardId, request.auth.userId);
       return { success: true };
-    }
+    },
   );
 }

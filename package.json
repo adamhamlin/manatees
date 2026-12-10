@@ -15,24 +15,22 @@
   "author": "Adam C Hamlin <achamlin@gmail.com>",
   "scripts": {
     "prepare": "husky",
-    "_lint": "eslint --fix",
-    "_lint:check": "eslint",
-    "_lint:svelte-env": "eslint --no-eslintrc --config .eslintrc.svelte.cjs 'services/**/*.svelte'",
-    "_format": " prettier --write --ignore-unknown",
-    "_format:check": "prettier --check --ignore-unknown",
+    "_lint": "oxlint --config ./.oxlintrc.js --fix",
+    "_lint:check": "oxlint --config ./.oxlintrc.js",
+    "_format": "oxfmt",
+    "_format:check": "oxfmt --check",
     "fix": "npm run _lint . && npm run _format .",
-    "check": "npm run _lint:check . && npm run _lint:svelte-env && npm run _format:check ."
+    "check": "npm run _lint:check . && npm run _format:check ."
   },
   "lint-staged": {
-    "*.ts": "npm run _lint -- --cache",
+    "*.ts": "npm run _lint --",
     "*": "npm run _format"
   },
   "devDependencies": {
-    "@adamhamlin/eslint-config": "^1.4.1",
-    "eslint-import-resolver-typescript": "^3.5.2",
     "husky": "^9.1.7",
     "lint-staged": "^16.2.7",
-    "svelte-eslint-parser": "^1.10.1",
+    "oxlint": "^1.97.0",
+    "oxfmt": "^0.82.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   }

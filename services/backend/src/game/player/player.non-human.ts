@@ -1,5 +1,4 @@
 import type { ClientGameEvent, ServerGameEvent } from '@manatees/shared/types';
-
 import { User } from '@user/user';
 
 import { Player } from './player';

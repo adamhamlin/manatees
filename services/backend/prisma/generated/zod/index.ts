@@ -357,7 +357,7 @@ export const DeckWhereUniqueInputSchema: z.ZodType<Prisma.DeckWhereUniqueInput> 
         .nullable(),
       blackCards: z.lazy(() => BlackCardListRelationFilterSchema).optional(),
       whiteCards: z.lazy(() => WhiteCardListRelationFilterSchema).optional(),
-    })
+    }),
   );
 
 export const DeckOrderByWithAggregationInputSchema: z.ZodType<Prisma.DeckOrderByWithAggregationInput> = z.strictObject({
@@ -455,7 +455,7 @@ export const BlackCardWhereUniqueInputSchema: z.ZodType<Prisma.BlackCardWhereUni
       pickCount: z.union([z.lazy(() => IntFilterSchema), z.number().int()]).optional(),
       deckId: z.union([z.lazy(() => IntFilterSchema), z.number().int()]).optional(),
       deck: z.union([z.lazy(() => DeckScalarRelationFilterSchema), z.lazy(() => DeckWhereInputSchema)]).optional(),
-    })
+    }),
   );
 
 export const BlackCardOrderByWithAggregationInputSchema: z.ZodType<Prisma.BlackCardOrderByWithAggregationInput> =
@@ -546,7 +546,7 @@ export const WhiteCardWhereUniqueInputSchema: z.ZodType<Prisma.WhiteCardWhereUni
       content: z.union([z.lazy(() => StringFilterSchema), z.string()]).optional(),
       deckId: z.union([z.lazy(() => IntFilterSchema), z.number().int()]).optional(),
       deck: z.union([z.lazy(() => DeckScalarRelationFilterSchema), z.lazy(() => DeckWhereInputSchema)]).optional(),
-    })
+    }),
   );
 
 export const WhiteCardOrderByWithAggregationInputSchema: z.ZodType<Prisma.WhiteCardOrderByWithAggregationInput> =
@@ -660,7 +660,7 @@ export const UserWhereUniqueInputSchema: z.ZodType<Prisma.UserWhereUniqueInput> 
       createdAt: z.union([z.lazy(() => DateTimeFilterSchema), z.coerce.date()]).optional(),
       updatedAt: z.union([z.lazy(() => DateTimeFilterSchema), z.coerce.date()]).optional(),
       createdDecks: z.lazy(() => DeckListRelationFilterSchema).optional(),
-    })
+    }),
   );
 
 export const UserOrderByWithAggregationInputSchema: z.ZodType<Prisma.UserOrderByWithAggregationInput> = z.strictObject({
@@ -751,7 +751,7 @@ export const InvalidatedSessionWhereUniqueInputSchema: z.ZodType<Prisma.Invalida
         ])
         .optional(),
       createdAt: z.union([z.lazy(() => DateTimeFilterSchema), z.coerce.date()]).optional(),
-    })
+    }),
   );
 
 export const InvalidatedSessionOrderByWithAggregationInputSchema: z.ZodType<Prisma.InvalidatedSessionOrderByWithAggregationInput> =

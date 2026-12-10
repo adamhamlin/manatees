@@ -6,7 +6,12 @@ import type { UserId } from '@manatees/shared/types';
 export class User {
   public displayName: string;
 
-  constructor(public id: UserId, public email: string, public name: string, displayName: string | null) {
+  constructor(
+    public id: UserId,
+    public email: string,
+    public name: string,
+    displayName: string | null,
+  ) {
     this.displayName = displayName ?? name;
   }
 }

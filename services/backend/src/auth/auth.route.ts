@@ -1,9 +1,8 @@
+import { UnauthorizedError } from '@common/utils/errors';
 import { configuration } from '@manatees/shared/utils/configuration';
 import { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { FastifyInstance } from 'super-simple-fastify-server';
 import { z } from 'zod';
-
-import { UnauthorizedError } from '@common/utils/errors';
 
 import { AuthService, type GoogleLoginTransaction } from './auth.service';
 import { safeRedirectPath, sessionCookieOptions, transactionCookieOptions } from './auth.utils';
@@ -30,11 +29,11 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
           Buffer.from(JSON.stringify(stored)).toString('base64url'),
           transactionCookieOptions(
             configuration.auth.identityProviders.google.redirectUri,
-            LOGIN_TRANSACTION_MAX_AGE_SECONDS
-          )
+            LOGIN_TRANSACTION_MAX_AGE_SECONDS,
+          ),
         );
         return reply.redirect(url);
-      }
+      },
     );
 
   /**
@@ -45,7 +44,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     reply.clearCookie(LOGIN_TRANSACTION_COOKIE, { path: '/' });
     if (typeof raw !== 'string') {
       app.log.error(
-        `Expected cookie named ${LOGIN_TRANSACTION_COOKIE}, but received ${JSON.stringify(request.cookies)}`
+        `Expected cookie named ${LOGIN_TRANSACTION_COOKIE}, but received ${JSON.stringify(request.cookies)}`,
       );
       throw new UnauthorizedError();
     }
@@ -101,7 +100,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
           maxAge: maxAgeSeconds,
         });
         return { redirectTo: safeRedirectPath(request.body.redirectTo) };
-      }
+      },
     );
   }
 }

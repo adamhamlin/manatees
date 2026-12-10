@@ -1,9 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
+import { DisplayNameConflictError, UserNotFoundError } from '@common/utils/errors';
 import type { UserId, UserWithProfile } from '@manatees/shared/types';
 import { User as UserRecord } from '@prisma/client';
-
-import { DisplayNameConflictError, UserNotFoundError } from '@common/utils/errors';
 
 import { User } from './user';
 import { UserRepository } from './user.repository';
@@ -55,7 +54,7 @@ export class UserService {
     return this.userRepository.upsertByGoogleSub(
       googleSub,
       { id, googleSub, email: `${slug}@fake-google.local`, name, displayName: name },
-      {}
+      {},
     );
   }
 
@@ -66,7 +65,7 @@ export class UserService {
     return this.userRepository.upsertByGoogleSub(
       input.googleSub,
       { id: randomUUID(), googleSub: input.googleSub, email, name },
-      { email, name }
+      { email, name },
     );
   }
 

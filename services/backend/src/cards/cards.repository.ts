@@ -7,7 +7,6 @@ import type {
   UserId,
 } from '@manatees/shared/types';
 import { Deck, WhiteCard, BlackCard, Prisma } from '@prisma/client';
-
 import { BaseRepository } from '@repository/repository.base';
 
 export class CardsRepository extends BaseRepository {
@@ -128,7 +127,7 @@ export class CardsRepository extends BaseRepository {
   async findOtherDecksWithCardText(
     type: 'white' | 'black',
     content: string,
-    excludeDeckId?: number
+    excludeDeckId?: number,
   ): Promise<string[]> {
     const where = { content, ...(excludeDeckId === undefined ? {} : { deckId: { not: excludeDeckId } }) };
     const cards =

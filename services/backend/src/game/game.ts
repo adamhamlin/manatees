@@ -1,20 +1,19 @@
+import { GameConstraintViolationError } from '@common/utils/errors';
+import { LOGGER } from '@common/utils/logger';
 import type { GameId, GameSettings, GameSnapshot, GameSummary, UserId } from '@manatees/shared/types';
 import { assertDefined } from '@manatees/shared/utils/misc.utils';
 import { configuration } from '@manatees/shared/utils/public-configuration';
 import type { FastifyBaseLogger } from 'fastify';
 
-import { GameConstraintViolationError } from '@common/utils/errors';
-import { LOGGER } from '@common/utils/logger';
-
+import { User } from '../user/user';
 import { emitGamesChanged, gameEventChannel, GameEvents } from './events/event.internal';
 import { GameConfig } from './game-config';
 import { GameCancelledReason, GameRoundSkippedReason, PlayerLeftGameReason } from './game.types';
+import { GameDeck } from './gameplay/game-deck';
 import { GamePlayers } from './gameplay/game-players';
 import { Gameplay } from './gameplay/gameplay';
 import { Player } from './player/player';
 import { HumanPlayer } from './player/player.human';
-import { User } from '../user/user';
-import { GameDeck } from './gameplay/game-deck';
 
 export class Game {
   private static readonly DISCONNECTED_NOTICE_DELAY_MS = 5_000;
@@ -33,7 +32,10 @@ export class Game {
   >();
   private destroyed = false;
 
-  constructor(public id: GameId, private admin: Player) {
+  constructor(
+    public id: GameId,
+    private admin: Player,
+  ) {
     this.logger = LOGGER.child({ gameId: id }, { msgPrefix: '[GameLog] >> ' });
     this.gameConfig = new GameConfig();
     this.gamePlayers = new GamePlayers();
@@ -43,7 +45,7 @@ export class Game {
       this.gamePlayers,
       this.gameDeck,
       () => this.admitApprovedPlayers(),
-      () => this.clearJoinRequests()
+      () => this.clearJoinRequests(),
     );
     this.addPlayer(admin);
     this.logger.info({ admin: admin.user.id }, 'Game created');

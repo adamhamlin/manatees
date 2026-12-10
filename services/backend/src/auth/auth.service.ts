@@ -1,14 +1,13 @@
+import { TokenExpiredError, UnauthorizedError } from '@common/utils/errors';
+import { LOGGER } from '@common/utils/logger';
 import { configuration } from '@manatees/shared/utils/configuration';
 import dayjs from 'dayjs';
 import { FastifyBaseLogger, FastifyRequest } from 'fastify';
 import * as oidc from 'openid-client';
 import { z } from 'zod';
 
-import { TokenExpiredError, UnauthorizedError } from '@common/utils/errors';
-import { LOGGER } from '@common/utils/logger';
-
-import { AuthRepository } from './auth.repository';
 import { UserService } from '../user/user.service';
+import { AuthRepository } from './auth.repository';
 
 export type GoogleLoginTransaction = { state: string; nonce: string; codeVerifier: string };
 
@@ -39,7 +38,7 @@ export class AuthService {
       .discovery(
         new URL('https://accounts.google.com'),
         AuthService.#GOOGLE_CLIENT_ID,
-        AuthService.#GOOGLE_CLIENT_SECRET
+        AuthService.#GOOGLE_CLIENT_SECRET,
       )
       .catch((error) => {
         this.#googleConfig = undefined;
@@ -70,7 +69,7 @@ export class AuthService {
   /** Exchange the callback code, verify the ID token, and find/create the matching user. */
   async completeGoogleLogin(
     callbackParams: URLSearchParams,
-    transaction: GoogleLoginTransaction
+    transaction: GoogleLoginTransaction,
   ): Promise<{ id: string }> {
     const config = await this.#getGoogleConfig();
     // Built from config (not the request) since proxies may rewrite the Host header

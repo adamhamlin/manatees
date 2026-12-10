@@ -1,11 +1,10 @@
+import { getUser, getZodResponseSchema, zodSuccessResponseSchema } from '@common/utils/utils';
+import { setupWebSocketHeartbeat } from '@common/utils/websocket-heartbeat';
 import { gameSettingsSchema, gameIdSchema, gameSummarySchema, userIdSchema } from '@manatees/shared/types';
 import { configuration } from '@manatees/shared/utils/configuration';
 import { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { FastifyInstance } from 'super-simple-fastify-server';
 import { z } from 'zod';
-
-import { getUser, getZodResponseSchema, zodSuccessResponseSchema } from '@common/utils/utils';
-import { setupWebSocketHeartbeat } from '@common/utils/websocket-heartbeat';
 
 import { gameEventChannel, GameEvents } from './events/event.internal';
 import { GameService } from './game.service';
@@ -27,13 +26,13 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
         response: getZodResponseSchema(
           z.strictObject({
             games: z.array(gameSummarySchema),
-          })
+          }),
         ),
       },
     },
     async (_request, _reply) => {
       return { games: await gameService.getGamesList() };
-    }
+    },
   );
 
   /**
@@ -93,7 +92,7 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
       });
 
       await gameService.createOrJoinGame(gameId, player);
-    }
+    },
   );
 
   /**
@@ -112,7 +111,7 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
       const user = await getUser(request);
       await gameService.leaveGame(gameId, user);
       return { success: true };
-    }
+    },
   );
 
   /**
@@ -131,7 +130,7 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
       const user = await getUser(request);
       await gameService.startGame(gameId, user);
       return { success: true };
-    }
+    },
   );
 
   /**
@@ -150,7 +149,7 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
       const user = await getUser(request);
       await gameService.cancelGame(gameId, user);
       return { success: true };
-    }
+    },
   );
 
   /**
@@ -169,7 +168,7 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
       const user = await getUser(request);
       await gameService.skipToNextRound(gameId, user);
       return { success: true };
-    }
+    },
   );
 
   /**
@@ -191,7 +190,7 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
       const user = await getUser(request);
       await gameService.removePlayer(gameId, user, playerUserId);
       return { success: true };
-    }
+    },
   );
 
   app.withTypeProvider<ZodTypeProvider>().put(
@@ -207,7 +206,7 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
       const user = await getUser(request);
       await gameService.approvePlayerJoin(gameId, user, playerUserId);
       return { success: true };
-    }
+    },
   );
 
   app.withTypeProvider<ZodTypeProvider>().delete(
@@ -223,7 +222,7 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
       const user = await getUser(request);
       await gameService.rejectPlayerJoin(gameId, user, playerUserId);
       return { success: true };
-    }
+    },
   );
 
   app.withTypeProvider<ZodTypeProvider>().post(
@@ -242,7 +241,7 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
       const user = await getUser(request);
       await gameService.changePlayerScore(gameId, user, playerUserId, request.body.newScore);
       return { success: true };
-    }
+    },
   );
 
   app.withTypeProvider<ZodTypeProvider>().post(
@@ -258,7 +257,7 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
       const user = await getUser(request);
       await gameService.autoPlayPlayer(gameId, user, playerUserId);
       return { success: true };
-    }
+    },
   );
 
   /**
@@ -280,7 +279,7 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
       const user = await getUser(request);
       await gameService.addNonHumanPlayer(gameId, user, playerUserId);
       return { success: true };
-    }
+    },
   );
 
   /**
@@ -304,7 +303,7 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
       const { updates } = request.body;
       const user = await getUser(request);
       return gameService.updateGameConfig(gameId, user, updates);
-    }
+    },
   );
 
   /**
@@ -325,6 +324,6 @@ export async function gameRoutes(app: FastifyInstance): Promise<void> {
       const user = await getUser(request);
       await gameService.deleteGame(gameId, user);
       return { success: true };
-    }
+    },
   );
 }

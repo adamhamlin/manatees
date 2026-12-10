@@ -1,6 +1,5 @@
 import { UserId } from '@manatees/shared/types';
 import type { Prisma, User as UserRecord } from '@prisma/client';
-
 import { BaseRepository } from '@repository/repository.base';
 
 export class UserRepository extends BaseRepository {
@@ -25,7 +24,7 @@ export class UserRepository extends BaseRepository {
   upsertByGoogleSub(
     googleSub: string,
     create: Prisma.UserCreateInput,
-    update: Prisma.UserUpdateInput
+    update: Prisma.UserUpdateInput,
   ): Promise<UserRecord> {
     return this.prisma.user.upsert({ where: { googleSub }, create, update });
   }

@@ -1,6 +1,3 @@
-import type { GameId, GameSettings, GameSummary, UserId } from '@manatees/shared/types';
-import { configuration } from '@manatees/shared/utils/public-configuration';
-
 import {
   GameAdminActionForbiddenError,
   GameConflictError,
@@ -8,13 +5,15 @@ import {
   GameNotFoundError,
 } from '@common/utils/errors';
 import { LOGGER } from '@common/utils/logger';
+import type { GameId, GameSettings, GameSummary, UserId } from '@manatees/shared/types';
+import { configuration } from '@manatees/shared/utils/public-configuration';
 
+import { User } from '../user/user';
 import { emitGamesChanged, gameEventChannel, GameEvents } from './events/event.internal';
 import { Game } from './game';
 import { GameRepository } from './game.repository';
 import { GameAdminAction } from './game.types';
 import { Player } from './player/player';
-import { User } from '../user/user';
 import { NonHumanPlayer } from './player/player.non-human';
 
 export class GameService {
@@ -35,7 +34,7 @@ export class GameService {
     }
     if ((await this.gameRepository.count()) >= configuration.game.global.maxGames) {
       throw new GameConstraintViolationError(
-        `Cannot have more than ${configuration.game.global.maxGames} concurrent games`
+        `Cannot have more than ${configuration.game.global.maxGames} concurrent games`,
       );
     }
     const game: Game = new Game(gameId, player);
@@ -133,7 +132,7 @@ export class GameService {
   private async getGameAndValidateAdminOnlyAction(
     gameId: GameId,
     requester: User,
-    action: GameAdminAction
+    action: GameAdminAction,
   ): Promise<Game> {
     const game = await this.getGameOrThrow(gameId);
     if (!game.isAdmin(requester)) {

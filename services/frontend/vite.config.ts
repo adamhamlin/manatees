@@ -14,10 +14,10 @@ export default defineConfig(({ mode }) => {
       // Define VITE_ vars from their backend equivalents
       'import.meta.env.VITE_MANATEES_API_URL': JSON.stringify(environment.MANATEES_API_URL),
       'import.meta.env.VITE_MANATEES_ALLOW_DEV_LOGINS': JSON.stringify(
-        environment.MANATEES_ALLOW_DEV_LOGINS ?? 'false'
+        environment.MANATEES_ALLOW_DEV_LOGINS ?? 'false',
       ),
       'import.meta.env.VITE_MANATEES_IGNORE_NON_HUMAN_CONSTRAINTS': JSON.stringify(
-        environment.MANATEES_IGNORE_NON_HUMAN_CONSTRAINTS ?? 'false'
+        environment.MANATEES_IGNORE_NON_HUMAN_CONSTRAINTS ?? 'false',
       ),
     },
     plugins: [

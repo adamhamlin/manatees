@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "tabWidth": 2,
+  "singleQuote": true,
+  "bracketSameLine": true,
+  "sortPackageJson": false,
+  "sortImports": {
+    "groups": ["builtin", "external", "internal", ["sibling", "parent"], "index", "unknown"],
+    "internalPattern": [
+      "$app/**",
+      "$lib/**",
+      "@auth/**",
+      "@cards/**",
+      "@common/**",
+      "@config/**",
+      "@frontend/**",
+      "@game/**",
+      "@repository/**",
+      "@user/**"
+    ]
+  },
+  "svelte": true
+}
