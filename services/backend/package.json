@@ -16,7 +16,7 @@
     "preclientDriver": "npm run build-shared",
     "clientDriver": "ts-node -r tsconfig-paths/register src/frontend/driver.ts",
     "generate": "prisma generate",
-    "precompile": "npm run build-shared",
+    "precompile": "npm run build-shared && npm run generate",
     "compile": "tsc -p ./",
     "check": "npm run compile",
     "watch": "npm run compile -- -watch",

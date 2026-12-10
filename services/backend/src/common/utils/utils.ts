@@ -1,8 +1,7 @@
-import type { FastifyRequest } from 'fastify';
-import { z, ZodSchema } from 'zod';
-
 import { User } from '@user/user';
 import { UserService } from '@user/user.service';
+import type { FastifyRequest } from 'fastify';
+import { z, ZodSchema } from 'zod';
 
 const userService = new UserService();
 

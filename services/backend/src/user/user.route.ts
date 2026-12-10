@@ -1,12 +1,11 @@
+import { AuthService } from '@auth/auth.service';
+import { sessionCookieOptions } from '@auth/auth.utils';
+import { getZodResponseSchema, zodSuccessResponseSchema } from '@common/utils/utils';
 import { userWithProfileSchema } from '@manatees/shared/types';
 import { configuration } from '@manatees/shared/utils/configuration';
 import { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { FastifyInstance } from 'super-simple-fastify-server';
 import { z } from 'zod';
-
-import { AuthService } from '@auth/auth.service';
-import { sessionCookieOptions } from '@auth/auth.utils';
-import { getZodResponseSchema, zodSuccessResponseSchema } from '@common/utils/utils';
 
 import { UserService } from './user.service';
 
@@ -28,7 +27,7 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
     },
     async (request, _reply) => {
       return userService.getProfileOrThrow(request.auth.userId);
-    }
+    },
   );
 
   app.withTypeProvider<ZodTypeProvider>().patch(
@@ -39,7 +38,7 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
         response: getZodResponseSchema(userWithProfileSchema),
       },
     },
-    async (request, _reply) => userService.updateUserProfile(request.auth.userId, request.body)
+    async (request, _reply) => userService.updateUserProfile(request.auth.userId, request.body),
   );
 
   /**
@@ -56,9 +55,9 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
       await AuthService.getInstance().invalidateToken(request.auth.tokenHash);
       reply.clearCookie(
         AuthService.getCredentialName(),
-        sessionCookieOptions(configuration.auth.identityProviders.google.redirectUri)
+        sessionCookieOptions(configuration.auth.identityProviders.google.redirectUri),
       );
       return { success: true };
-    }
+    },
   );
 }

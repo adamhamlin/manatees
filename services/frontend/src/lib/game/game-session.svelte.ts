@@ -1,3 +1,8 @@
+import type { ActiveGameState } from '$lib/game/active-game.types';
+import { ManateesGameWebSocketClient, type GameWebSocketConnectionStatus } from '$lib/game/game-websocket.client';
+import type { PreGameState } from '$lib/game/pre-game.types';
+import { currentUser } from '$lib/utils/current-user.utils';
+import { dismissToast, showErrorToast, showWarningToast } from '$lib/utils/toast.utils';
 import type {
   BlackCard,
   ClientGameEvent,
@@ -10,12 +15,6 @@ import type {
 } from '@manatees/shared/types';
 import { get } from 'svelte/store';
 import { match } from 'ts-pattern';
-
-import type { ActiveGameState } from '$lib/game/active-game.types';
-import { ManateesGameWebSocketClient, type GameWebSocketConnectionStatus } from '$lib/game/game-websocket.client';
-import type { PreGameState } from '$lib/game/pre-game.types';
-import { currentUser } from '$lib/utils/current-user.utils';
-import { dismissToast, showErrorToast, showWarningToast } from '$lib/utils/toast.utils';
 
 type GameSessionState = {
   connectionStatus: GameWebSocketConnectionStatus;
@@ -166,7 +165,7 @@ export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: 
           showWarningToast(
             `${playerName} is currently disconnected. They will be removed from the game if they do not reconnect within 60 seconds.`,
             toastKey,
-            { label: 'Remove now', onClick: () => removeDisconnectedPlayer(player.id) }
+            { label: 'Remove now', onClick: () => removeDisconnectedPlayer(player.id) },
           );
         } else {
           showWarningToast(`${playerName} is currently disconnected.`, toastKey);
@@ -182,7 +181,7 @@ export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: 
           } else if (!isAdmin()) {
             showWarningToast(
               `${playerName} was removed from the game by the admin.`,
-              `player-removed:${payload.player.id}`
+              `player-removed:${payload.player.id}`,
             );
           }
         }
@@ -289,7 +288,7 @@ export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: 
       activeGameId = gameId;
       socketClient?.disconnect();
       socketClient = new ManateesGameWebSocketClient(gameId, handleMessage, updateConnectionStatus, (error) =>
-        showErrorToast('Unable to connect to game room.', error)
+        showErrorToast('Unable to connect to game room.', error),
       );
       updateConnectionStatus('connecting');
       socketClient.connect();

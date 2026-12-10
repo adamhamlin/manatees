@@ -1,8 +1,7 @@
+import { GameConstraintViolationError, PlayerNotFoundError } from '@common/utils/errors';
 import type { ServerGameEvent, UserId } from '@manatees/shared/types';
 import { configuration as backendConfiguration } from '@manatees/shared/utils/configuration';
 import { configuration } from '@manatees/shared/utils/public-configuration';
-
-import { GameConstraintViolationError, PlayerNotFoundError } from '@common/utils/errors';
 
 import { PlayerMap } from '../game.types';
 import { Player } from '../player/player';
@@ -55,7 +54,7 @@ export class GamePlayers {
     }
     if (this.getPlayerCount() >= configuration.game.players.maxPlayers) {
       throw new GameConstraintViolationError(
-        `Game cannot have more than ${configuration.game.players.maxPlayers} players`
+        `Game cannot have more than ${configuration.game.players.maxPlayers} players`,
       );
     }
     this.playerMap.set(userId, player);
@@ -78,7 +77,7 @@ export class GamePlayers {
   validatePlayerCount(): void {
     if (this.tooFewHumanPlayers()) {
       throw new GameConstraintViolationError(
-        `Cannot start game with fewer than ${GamePlayers.MINIMUM_HUMAN_PLAYER_COUNT} human players`
+        `Cannot start game with fewer than ${GamePlayers.MINIMUM_HUMAN_PLAYER_COUNT} human players`,
       );
     }
   }

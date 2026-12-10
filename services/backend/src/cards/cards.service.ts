@@ -1,3 +1,9 @@
+import {
+  CustomDeckConflictError,
+  CustomDeckForbiddenError,
+  CustomDeckNotFoundError,
+  DeckNotFoundError,
+} from '@common/utils/errors';
 import type {
   CardSearchFilters,
   CardSearchResponse,
@@ -7,13 +13,6 @@ import type {
   UserId,
 } from '@manatees/shared/types';
 import { Prisma, type BlackCard, type Deck, type WhiteCard } from '@prisma/client';
-
-import {
-  CustomDeckConflictError,
-  CustomDeckForbiddenError,
-  CustomDeckNotFoundError,
-  DeckNotFoundError,
-} from '@common/utils/errors';
 
 import { CardsRepository } from './cards.repository';
 
@@ -56,7 +55,7 @@ export class CardsService {
   async createDeck(userId: UserId, input: { name: string; watermark: string }): Promise<CustomDeckWithCards> {
     const deck = await this.withConflictHandling(
       () => this.cardsRepository.createDeck(userId, input.name, input.watermark),
-      'A deck with this name or watermark already exists.'
+      'A deck with this name or watermark already exists.',
     );
     return this.getCustomDeck(deck.id, userId);
   }
@@ -64,12 +63,12 @@ export class CardsService {
   async updateDeck(
     deckId: number,
     userId: UserId,
-    updates: { name?: string; watermark?: string }
+    updates: { name?: string; watermark?: string },
   ): Promise<CustomDeckWithCards> {
     await this.assertDeckOwner(deckId, userId);
     await this.withConflictHandling(
       () => this.cardsRepository.updateDeck(deckId, userId, updates),
-      'A deck with this name or watermark already exists.'
+      'A deck with this name or watermark already exists.',
     );
     return this.getCustomDeck(deckId, userId);
   }
@@ -84,7 +83,7 @@ export class CardsService {
   async getDecksContainingCardText(
     type: 'white' | 'black',
     content: string,
-    excludeDeckId?: number
+    excludeDeckId?: number,
   ): Promise<string[]> {
     return this.cardsRepository.findOtherDecksWithCardText(type, content, excludeDeckId);
   }
@@ -93,7 +92,7 @@ export class CardsService {
     await this.assertDeckOwner(deckId, userId);
     return this.withConflictHandling(
       () => this.cardsRepository.createWhiteCard(deckId, content),
-      'A card with this text already exists in this deck.'
+      'A card with this text already exists in this deck.',
     );
   }
 
@@ -101,7 +100,7 @@ export class CardsService {
     await this.assertDeckOwner(deckId, userId);
     const updated = await this.withConflictHandling(
       () => this.cardsRepository.updateWhiteCard(deckId, cardId, content),
-      'A card with this text already exists in this deck.'
+      'A card with this text already exists in this deck.',
     );
     if (!updated) {
       throw new CustomDeckNotFoundError(deckId);
@@ -119,7 +118,7 @@ export class CardsService {
     await this.assertDeckOwner(deckId, userId);
     return this.withConflictHandling(
       () => this.cardsRepository.createBlackCard(deckId, content, pickCount),
-      'A card with this text already exists in this deck.'
+      'A card with this text already exists in this deck.',
     );
   }
 
@@ -128,12 +127,12 @@ export class CardsService {
     cardId: number,
     userId: UserId,
     content: string,
-    pickCount: number
+    pickCount: number,
   ): Promise<void> {
     await this.assertDeckOwner(deckId, userId);
     const updated = await this.withConflictHandling(
       () => this.cardsRepository.updateBlackCard(deckId, cardId, content, pickCount),
-      'A card with this text already exists in this deck.'
+      'A card with this text already exists in this deck.',
     );
     if (!updated) {
       throw new CustomDeckNotFoundError(deckId);

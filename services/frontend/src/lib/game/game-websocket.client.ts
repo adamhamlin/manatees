@@ -17,7 +17,7 @@ export class ManateesGameWebSocketClient {
     private readonly gameId: string,
     private readonly onMessage: (message: ServerGameEvent) => void,
     private readonly onStatusChange: (status: GameWebSocketConnectionStatus) => void,
-    private readonly onError: (error: unknown) => void
+    private readonly onError: (error: unknown) => void,
   ) {}
 
   connect(): void {

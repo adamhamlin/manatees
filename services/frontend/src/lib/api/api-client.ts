@@ -1,3 +1,7 @@
+import { goto } from '$app/navigation';
+import { environment } from '$lib/environment';
+import { redirectToLogin } from '$lib/utils/session-utils';
+import { showErrorToast } from '$lib/utils/toast.utils';
 import {
   apiErrorCodes,
   type ApiErrorCode,
@@ -13,12 +17,6 @@ import {
   type UserWithProfile,
   type WhiteCardInput,
 } from '@manatees/shared/types';
-
-import { environment } from '$lib/environment';
-import { redirectToLogin } from '$lib/utils/session-utils';
-import { showErrorToast } from '$lib/utils/toast.utils';
-
-import { goto } from '$app/navigation';
 
 export type ApiError = {
   statusCode: number;
@@ -138,7 +136,7 @@ class ApiClient {
   getDecksWithCardText(
     type: 'white' | 'black',
     content: string,
-    excludeDeckId?: number
+    excludeDeckId?: number,
   ): Promise<ApiResult<{ deckNames: string[] }>> {
     const query = new URLSearchParams({ type, content });
     if (excludeDeckId !== undefined) {
@@ -149,7 +147,7 @@ class ApiClient {
 
   createWhiteCard(
     deckId: number,
-    input: WhiteCardInput
+    input: WhiteCardInput,
   ): Promise<ApiResult<{ id: number; content: string; deckId: number }>> {
     return this.request({
       urlPath: `/cards/decks/${deckId}/white-cards`,
@@ -174,7 +172,7 @@ class ApiClient {
 
   createBlackCard(
     deckId: number,
-    input: BlackCardInput
+    input: BlackCardInput,
   ): Promise<ApiResult<{ id: number; content: string; pickCount: number; deckId: number }>> {
     return this.request({
       urlPath: `/cards/decks/${deckId}/black-cards`,

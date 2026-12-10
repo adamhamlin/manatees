@@ -1,15 +1,14 @@
-import { clientGameEventSchema, type ClientGameEvent, type GameSnapshot, type UserId } from '@manatees/shared/types';
-import { assertDefined } from '@manatees/shared/utils/misc.utils';
-import { BlackCard, WhiteCard } from '@prisma/client';
-import { shuffle } from 'radashi';
-import { match } from 'ts-pattern';
-
 import { GameConstraintViolationError } from '@common/utils/errors';
 import { MappedReverseSemaphore, SimpleReverseSempaphore } from '@common/utils/semaphore';
 import { emitGamesChanged } from '@game/events/event.internal';
 import { GameConfig } from '@game/game-config';
 import { GameplayState, PlayersAndScores } from '@game/game.types';
 import { Player } from '@game/player/player';
+import { clientGameEventSchema, type ClientGameEvent, type GameSnapshot, type UserId } from '@manatees/shared/types';
+import { assertDefined } from '@manatees/shared/utils/misc.utils';
+import { BlackCard, WhiteCard } from '@prisma/client';
+import { shuffle } from 'radashi';
+import { match } from 'ts-pattern';
 
 import { GameDeck } from './game-deck';
 import { GamePlayers } from './game-players';
@@ -31,11 +30,11 @@ export class Gameplay {
     private gamePlayers: GamePlayers,
     private gameDeck: GameDeck,
     private onRoundStarting: () => void,
-    private onGameCompleted: () => void
+    private onGameCompleted: () => void,
   ) {
     this.judgePicker = new JudgePicker(gamePlayers);
     this.cardPlayWaiter = new MappedReverseSemaphore(() =>
-      gamePlayers.getPlayerIds().filter((playerId) => !this.playerIsJudge(playerId))
+      gamePlayers.getPlayerIds().filter((playerId) => !this.playerIsJudge(playerId)),
     );
     this.judgeWaiter = new SimpleReverseSempaphore();
     this.skipToNextRoundWaiter = new SimpleReverseSempaphore();
@@ -291,7 +290,7 @@ export class Gameplay {
 
   private getRoundWinnerInfo(
     winningCardIds: Array<WhiteCard['id']>,
-    playedCardsMap: Map<UserId, WhiteCard[]>
+    playedCardsMap: Map<UserId, WhiteCard[]>,
   ): { winner: Player; winningCards: WhiteCard[] } {
     const foundEntry = [...playedCardsMap.entries()].find(([_userId, whiteCards]) => {
       return winningCardIds.includes(whiteCards[0].id);

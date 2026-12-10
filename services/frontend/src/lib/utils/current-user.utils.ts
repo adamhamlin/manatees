@@ -1,8 +1,7 @@
-import type { UserWithProfile } from '@manatees/shared/types';
-import { get, writable } from 'svelte/store';
-
 import { apiClient } from '$lib/api/api-client';
 import { redirectToLogin } from '$lib/utils/session-utils';
+import type { UserWithProfile } from '@manatees/shared/types';
+import { get, writable } from 'svelte/store';
 
 export const currentUser = writable<UserWithProfile | undefined>(undefined);
 

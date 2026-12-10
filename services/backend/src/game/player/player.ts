@@ -1,9 +1,8 @@
+import { CardNotInHandError } from '@common/utils/errors';
 import type { ClientGameEvent, ServerGameEvent } from '@manatees/shared/types';
 import { WhiteCard } from '@prisma/client';
-import { shuffle } from 'radashi';
-
-import { CardNotInHandError } from '@common/utils/errors';
 import { User } from '@user/user';
+import { shuffle } from 'radashi';
 
 import { PlayerHand } from '../game.types';
 

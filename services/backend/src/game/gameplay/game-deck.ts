@@ -1,8 +1,7 @@
-import { configuration } from '@manatees/shared/utils/public-configuration';
-import { BlackCard, Deck, WhiteCard } from '@prisma/client';
-
 import { CardsService } from '@cards/cards.service';
 import { DeckExhaustedError, GameConstraintViolationError } from '@common/utils/errors';
+import { configuration } from '@manatees/shared/utils/public-configuration';
+import { BlackCard, Deck, WhiteCard } from '@prisma/client';
 
 import { GamePlayers } from './game-players';
 
@@ -41,12 +40,12 @@ export class GameDeck {
     const numPlayers = this.gamePlayers.getPlayerCount();
     if (whiteCardCount < numPlayers * GameDeck.MINIMUM_WHITE_CARD_COUNT_PER_PLAYER) {
       throw new GameConstraintViolationError(
-        `Game decks must contain at least ${GameDeck.MINIMUM_WHITE_CARD_COUNT_PER_PLAYER} white cards per player. Please add more decks.`
+        `Game decks must contain at least ${GameDeck.MINIMUM_WHITE_CARD_COUNT_PER_PLAYER} white cards per player. Please add more decks.`,
       );
     }
     if (blackCardCount < numPlayers * GameDeck.MINIMUM_BLACK_CARD_COUNT_PER_PLAYER) {
       throw new GameConstraintViolationError(
-        `Game decks must contain at least ${GameDeck.MINIMUM_BLACK_CARD_COUNT_PER_PLAYER} black cards per player. Please add more decks.`
+        `Game decks must contain at least ${GameDeck.MINIMUM_BLACK_CARD_COUNT_PER_PLAYER} black cards per player. Please add more decks.`,
       );
     }
   }

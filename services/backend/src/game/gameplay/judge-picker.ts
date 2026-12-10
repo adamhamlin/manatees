@@ -2,8 +2,8 @@ import { configuration } from '@manatees/shared/utils/configuration';
 import { DeepSet } from 'deep-equality-data-structures';
 import { shuffle } from 'radashi';
 
-import { GamePlayers } from './game-players';
 import { Player } from '../player/player';
+import { GamePlayers } from './game-players';
 
 export class JudgePicker {
   private currentJudgeIdx: number;

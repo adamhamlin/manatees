@@ -1,7 +1,6 @@
+import { Messenger } from '@common/utils/messenger';
 import { WebSocket } from '@fastify/websocket';
 import type { ClientGameEvent, ServerGameEvent } from '@manatees/shared/types';
-
-import { Messenger } from '@common/utils/messenger';
 import { User } from '@user/user';
 
 import { Player } from './player';

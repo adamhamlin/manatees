@@ -1,12 +1,15 @@
 import type { HttpErrorCodes } from '@fastify/sensible';
+import type { GameAdminAction } from '@game/game.types';
 import { apiErrorCodes, type ApiErrorCode, type GameId, type UserId } from '@manatees/shared/types';
 import { WhiteCard } from '@prisma/client';
 
-import type { GameAdminAction } from '@game/game.types';
-
 /** `code` is serialized into the REST error response body */
 export abstract class ManateesError extends Error {
-  constructor(message: string, public statusCode: HttpErrorCodes, public code: ApiErrorCode) {
+  constructor(
+    message: string,
+    public statusCode: HttpErrorCodes,
+    public code: ApiErrorCode,
+  ) {
     super(message);
   }
 }

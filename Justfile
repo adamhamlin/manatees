@@ -80,6 +80,7 @@ upload-custom-decks filename:
 
 # Run checks/validations
 check:
+  npm run check
   just shared npm run check
   just backend npm run check
   just frontend npm run check

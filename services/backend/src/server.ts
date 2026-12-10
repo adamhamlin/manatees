@@ -1,5 +1,7 @@
 import { createHmac } from 'node:crypto';
 
+import { ManateesError, UnauthorizedError } from '@common/utils/errors';
+import { setLogger } from '@common/utils/logger';
 import { fastifyCookie } from '@fastify/cookie';
 import cors from '@fastify/cors';
 import { fastifySensible } from '@fastify/sensible';
@@ -9,9 +11,6 @@ import { FastifyRequest } from 'fastify';
 import fastifyEsso from 'fastify-esso';
 import { serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
 import { FastifyInstance, SimpleFastifyServer } from 'super-simple-fastify-server';
-
-import { ManateesError, UnauthorizedError } from '@common/utils/errors';
-import { setLogger } from '@common/utils/logger';
 
 import { authRoutes } from './auth/auth.route';
 import { AuthService } from './auth/auth.service';
@@ -66,7 +65,7 @@ export async function startServer(): Promise<void> {
           // See https://github.com/patrickpissurno/fastify-esso/issues/18#issuecomment-1421334134
           await AuthService.getInstance().validateRequestAuth(request.auth);
         },
-      })
+      }),
     );
     await fastify.register(cors, {
       origin: (origin, callback) => {

@@ -10,7 +10,7 @@ const cardContentSchema = z
   .max(500)
   .refine(
     (content) => cardPunctuation.test(content),
-    'Cards must end with punctuation, such as a period or question mark.'
+    'Cards must end with punctuation, such as a period or question mark.',
   );
 
 export const customDeckInputSchema = z.strictObject({
@@ -37,7 +37,7 @@ export const blackCardInputSchema = z
     {
       path: ['pickCount'],
       message: 'If there are blanks, pick count must be less than or equal to the number of blanks.',
-    }
+    },
   );
 
 export const deckWithCardsSchema = z.strictObject({
