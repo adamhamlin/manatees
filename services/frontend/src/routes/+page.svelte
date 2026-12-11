@@ -3,7 +3,7 @@
   import { currentUser } from '$lib/utils/current-user.utils';
 </script>
 
-<main>
+<main class="home-page">
   <section>
     <div class="page-logo"><ManateeLogo mFontStyle="humanist" /></div>
     <p class="eyebrow">Cards Against Manatees</p>

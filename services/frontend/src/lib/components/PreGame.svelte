@@ -678,6 +678,49 @@
     color: #6b7280;
   }
 
+  :global(html[data-theme='dark']) .game-id-setting {
+    border-color: #3b4652;
+    color: #aab4c0;
+  }
+
+  :global(html[data-theme='dark']) :is(.deck-count, .count, .start-requirement) {
+    color: #aab4c0;
+  }
+
+  :global(html[data-theme='dark']) .deck-option {
+    border-color: #566273;
+    background: #303943;
+    color: #c2cbd5;
+  }
+
+  :global(html[data-theme='dark']) .deck-option.selected {
+    border-color: #347b73;
+    background: #285d57;
+    color: #f3f4f6;
+  }
+
+  :global(html[data-theme='dark']) .deck-option:disabled:not(.selected) {
+    border-color: #3b4652;
+    background: #252d36;
+    color: #8995a2;
+  }
+
+  :global(html[data-theme='dark']) .player-kind {
+    background: #3a414a;
+    color: #c2cbd5;
+  }
+
+  :global(html[data-theme='dark']) .start-area {
+    border-color: #3b4652;
+    background: #202832;
+  }
+
+  :global(html[data-theme='dark']) .start-button:disabled,
+  :global(html[data-theme='dark']) .secondary-button:disabled {
+    background: #374151;
+    color: #aab4c0;
+  }
+
   @media (max-width: 640px) {
     .room-grid {
       grid-template-columns: 1fr;

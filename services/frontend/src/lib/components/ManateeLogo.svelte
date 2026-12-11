@@ -68,7 +68,7 @@
   }
 
   .belly-box {
-    fill: var(--manatee-belly-color, #e8eff7);
+    fill: var(--manatee-belly-color, transparent);
     stroke: currentColor;
     stroke-width: 10;
   }

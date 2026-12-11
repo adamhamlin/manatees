@@ -26,6 +26,7 @@ type GameSessionState = {
   blackCard: BlackCard | undefined;
   hand: WhiteCard[];
   submittedPlayerIds: string[];
+  ownSubmission: WhiteCard[];
   playedCards: WhiteCard[][];
   roundResult: { winner: User; winningCards: WhiteCard[] } | undefined;
   gameWinner: User | undefined;
@@ -63,6 +64,7 @@ export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: 
     blackCard: undefined,
     hand: [],
     submittedPlayerIds: [],
+    ownSubmission: [],
     playedCards: [],
     roundResult: undefined,
     gameWinner: undefined,
@@ -228,6 +230,7 @@ export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: 
         state.blackCard = payload.blackCard;
         state.playersAndScores = payload.playersAndScores;
         state.submittedPlayerIds = [];
+        state.ownSubmission = [];
         state.playedCards = [];
         state.roundResult = undefined;
       })
@@ -235,6 +238,9 @@ export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: 
         if (!state.submittedPlayerIds.includes(payload.player.id)) {
           state.submittedPlayerIds = [...state.submittedPlayerIds, payload.player.id];
         }
+      })
+      .with({ type: 'ownCardsPlayed' }, ({ payload }) => {
+        state.ownSubmission = payload.cards;
       })
       .with({ type: 'allPlayersPlayedCards' }, ({ payload }) => {
         state.gamePhase = 'judging';
@@ -272,6 +278,7 @@ export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: 
         blackCard: state.blackCard,
         hand: state.hand,
         submittedPlayerIds: state.submittedPlayerIds,
+        ownSubmission: state.ownSubmission,
         playedCards: state.playedCards,
         roundResult: state.roundResult,
         disconnectedPlayerIds: state.disconnectedPlayerIds,

@@ -89,6 +89,10 @@ export const serverGameEventSchema = z.discriminatedUnion('type', [
     payload: z.strictObject({ player: userSchema }),
   }),
   z.strictObject({
+    type: z.literal('ownCardsPlayed'),
+    payload: z.strictObject({ cards: z.array(whiteCardSchema) }),
+  }),
+  z.strictObject({
     type: z.literal('playerAutoPlayed'),
     payload: z.strictObject({ player: userSchema }),
   }),

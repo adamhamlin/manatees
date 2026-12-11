@@ -64,6 +64,13 @@ export class Game {
           type: 'handUpdated',
           payload: { hand: [...existingPlayer.getHand().values()] },
         });
+        const submittedCards = this.gameplay.getSubmittedCards(existingPlayer.user.id);
+        if (submittedCards) {
+          existingPlayer.notify({
+            type: 'ownCardsPlayed',
+            payload: { cards: submittedCards },
+          });
+        }
         if (this.isAdmin(existingPlayer.user)) {
           this.notifyPendingJoinRequests();
         }

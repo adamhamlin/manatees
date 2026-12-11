@@ -36,15 +36,38 @@
 </script>
 
 <svelte:head>
-  <title>Manatees Logo Preview</title>
-  <meta name="description" content="Manatees logo outline preview" />
+  <title>Manatees Card and Theme Preview</title>
+  <meta name="description" content="Preview Manatees cards and the dark theme." />
 </svelte:head>
 
 <main>
   <header>
-    <p class="eyebrow">Logo preview</p>
-    <h1>Manatees</h1>
+    <p class="eyebrow">Design preview</p>
+    <h1>Manatees cards and themes</h1>
+    <p class="intro">Explore card layouts, long text, and how the table looks in dark mode.</p>
   </header>
+  <section aria-labelledby="dark-mode-title">
+    <h2 id="dark-mode-title">Dark mode</h2>
+    <div class="dark-mode-showcase">
+      <div class="showcase-copy">
+        <div>
+          <p class="showcase-eyebrow">Game table</p>
+          <h3>A calmer table for low light</h3>
+          <p>Panels shift to charcoal, while white response cards become cool gray for comfortable contrast.</p>
+        </div>
+        <div class="showcase-status" role="status">
+          <span class="status-dot" aria-hidden="true"></span>
+          Waiting for players
+        </div>
+      </div>
+      <div class="card-grid">
+        <PlayingCard text="A very suspicious manatee." type="white" watermark="BASE" />
+        <PlayingCard text="Why am I Sticky?" type="black" watermark="BASE" />
+        <PlayingCard text="Hidden response" type="white" faceDown />
+        <PlayingCard text="Hidden prompt" type="black" faceDown />
+      </div>
+    </div>
+  </section>
   <section aria-labelledby="logo-title">
     <h2 id="logo-title">M font comparison</h2>
     <div class="logo-comparison">
@@ -139,6 +162,11 @@
     gap: 0.35rem;
   }
 
+  .intro {
+    margin: 0;
+    color: #647274;
+  }
+
   .eyebrow {
     margin: 0;
     color: #087e78;
@@ -163,6 +191,55 @@
 
   section h2 {
     font-size: 1.15rem;
+  }
+
+  .showcase-copy {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .showcase-copy h3,
+  .showcase-copy p {
+    margin: 0;
+  }
+
+  .showcase-copy h3 {
+    margin-top: 0.25rem;
+    font-size: 1.1rem;
+  }
+
+  .showcase-copy p:not(.showcase-eyebrow) {
+    max-width: 36rem;
+    margin-top: 0.35rem;
+    color: #aab4c0;
+  }
+
+  .showcase-eyebrow {
+    color: #72d6c6;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .showcase-status {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid #3b4652;
+    border-radius: 999px;
+    color: #d3dae2;
+    font-size: 0.8rem;
+  }
+
+  .status-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: #72d6a4;
   }
 
   .logo-comparison {
@@ -244,6 +321,10 @@
 
     .logo-comparison {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .showcase-copy {
+      flex-direction: column;
     }
 
     .card-grid {
