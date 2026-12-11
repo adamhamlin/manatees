@@ -307,6 +307,13 @@
     background-blend-mode: normal, multiply;
   }
 
+  :global(html[data-theme='dark']) .playing-card.white-card {
+    border-color: #626a73;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 28%),
+      0 3px 8px rgb(0 0 0 / 18%);
+  }
+
   .card-copy-frame {
     position: absolute;
     inset: 0.96rem 0.82rem 2.65rem;
@@ -517,6 +524,17 @@
       inset 0 0 0 3px rgb(83 97 203 / 78%);
   }
 
+  :global(html[data-theme='dark']) .playing-card.white-card.card-pressed {
+    border: 6px solid #8b5cf6;
+    outline: none;
+    box-shadow: 0 5px 12px rgb(0 0 0 / 28%);
+  }
+
+  :global(html[data-theme='dark']) .playing-card.white-card.card-pressed,
+  :global(html[data-theme='dark']) .playing-card.white-card.card-pressed:hover {
+    border-color: #8b5cf6 !important;
+  }
+
   .disabled {
     filter: grayscale(0.8);
     opacity: 0.58;
@@ -533,12 +551,23 @@
         inset 0 0 0 2px rgb(255 255 255 / 62%);
     }
 
+    :global(html[data-theme='dark']) button.playing-card:enabled:hover {
+      box-shadow: 0 13px 22px rgb(0 0 0 / 30%);
+    }
+
     button.playing-card.card-pressed:hover {
       transform: scale(var(--card-hover-scale));
       border-color: #5361cb;
       box-shadow:
         0 13px 22px rgb(22 33 31 / 24%),
         inset 0 0 0 3px rgb(83 97 203 / 78%);
+    }
+
+    :global(html[data-theme='dark']) button.playing-card.card-pressed:hover {
+      transform: scale(var(--card-hover-scale));
+      transform-origin: center center;
+      z-index: 5;
+      box-shadow: 0 13px 22px rgb(0 0 0 / 30%);
     }
   }
 

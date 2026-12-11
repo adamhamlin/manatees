@@ -5,11 +5,13 @@
   import { apiClient } from '$lib/api/api-client';
   import ErrorToasts from '$lib/components/ErrorToasts.svelte';
   import { clearCurrentUser, currentUser, getCurrentUser } from '$lib/utils/current-user.utils';
+  import { Moon, Sun } from 'lucide-svelte';
   import { onMount, setContext } from 'svelte';
   import { match } from 'ts-pattern';
 
   let { children } = $props();
   let isProfileMenuOpen = $state(false);
+  let isDarkMode = $state(false);
   let profileMenuRef: HTMLDivElement | undefined = $state();
   let leaveDialog: HTMLDialogElement | undefined = $state();
   type HeaderAction = 'home' | 'lobby' | 'profile' | 'deck-library' | 'logout';
@@ -109,6 +111,9 @@
   });
 
   onMount(() => {
+    isDarkMode = window.localStorage.getItem('manatees-theme') === 'dark';
+    document.documentElement.dataset.theme = isDarkMode ? 'dark' : 'light';
+
     const handleClickOutside = (event: MouseEvent) => {
       if (!isProfileMenuOpen) {
         return;
@@ -126,6 +131,12 @@
       window.removeEventListener('click', handleClickOutside);
     };
   });
+
+  function toggleDarkMode(): void {
+    isDarkMode = !isDarkMode;
+    document.documentElement.dataset.theme = isDarkMode ? 'dark' : 'light';
+    window.localStorage.setItem('manatees-theme', isDarkMode ? 'dark' : 'light');
+  }
 
   async function logout(): Promise<void> {
     if (typeof document === 'undefined') {
@@ -177,6 +188,20 @@
             class="profile-menu-item"
             href="/deck-library"
             onclick={(event) => requestNavigation(event, 'deck-library')}>Deck Library</a>
+          <button
+            type="button"
+            class="profile-menu-item theme-toggle"
+            role="switch"
+            aria-checked={isDarkMode}
+            onclick={toggleDarkMode}>
+            {#if isDarkMode}
+              <Moon size={16} aria-hidden="true" />
+            {:else}
+              <Sun size={16} aria-hidden="true" />
+            {/if}
+            <span>Dark mode</span>
+            <span class="theme-status">{isDarkMode ? 'On' : 'Off'}</span>
+          </button>
           <button type="button" class="profile-menu-item" onclick={() => requestProfileAction('logout')}
             >Log out</button>
         </div>
@@ -300,7 +325,7 @@
     width: 2.5rem;
     height: 2.5rem;
     padding: 0;
-    border: 4px solid white;
+    border: 0;
     border-radius: 15% 15% 43% 15%;
     background: var(--color-primary);
     color: white;
@@ -380,5 +405,15 @@
   .profile-menu-item:hover {
     background: #f3f4f6;
     color: #111827;
+  }
+
+  .theme-toggle {
+    gap: 0.6rem;
+  }
+
+  .theme-status {
+    margin-left: auto;
+    color: #59616b;
+    font-size: 0.8rem;
   }
 </style>

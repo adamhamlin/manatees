@@ -15,12 +15,13 @@ export class Messenger {
 
   onMessageReceived<T extends string | object>(cb: (message: T) => void): void {
     const consumer = (message: string): void => {
+      let parsedMessage: T;
       try {
-        const parsedMessage = JSON.parse(message);
-        cb(parsedMessage);
+        parsedMessage = JSON.parse(message) as T;
       } catch (_err) {
-        cb(message as T);
+        parsedMessage = message as T;
       }
+      cb(parsedMessage);
     };
     this.messageConsumers.push(consumer);
     this.bindMessageConsumer(consumer);

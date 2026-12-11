@@ -64,6 +64,7 @@
   const canSubmitCards = $derived(
     Boolean(gameState.blackCard && selectedCardIds.length === gameState.blackCard.pickCount && !hasSubmitted),
   );
+  const ownSubmission = $derived(gameState.ownSubmission.length > 0 ? gameState.ownSubmission : localSubmission);
   const canPickCards = $derived(gameState.gamePhase === 'playing' && !isJudge && !hasSubmitted);
   const canJudge = $derived(gameState.gamePhase === 'judging' && isJudge);
   const canCollapseResponses = $derived(gameState.gamePhase !== 'judging');
@@ -434,7 +435,7 @@
               pickCount={gameState.blackCard.pickCount}
               faceDown={revealedBlackCardId !== gameState.blackCard.id}
               flipOnReveal={gameState.gamePhase === 'playing'}
-              cardStyle="--playing-card-width: var(--game-card-frame-width)" />
+              cardStyle="--playing-card-width: var(--black-card-frame-width)" />
           </div>
         {/if}
 
@@ -485,8 +486,8 @@
                     class="submission pending-submission"
                     style={`--submission-pick-count: ${gameState.blackCard?.pickCount ?? 1}`}
                     aria-label={isOwnSubmission ? 'Your response' : 'Face-down response'}>
-                    {#if isOwnSubmission && localSubmission.length > 0}
-                      {#each localSubmission as card (card.id)}
+                    {#if isOwnSubmission && ownSubmission.length > 0}
+                      {#each ownSubmission as card (card.id)}
                         <PlayingCard
                           text={card.content}
                           type="white"
@@ -576,7 +577,8 @@
     --sea: #087e78;
     --sea-soft: #e2f3ef;
     --coral: #c6533b;
-    --game-card-frame-width: min(14.7rem, max(0px, calc((100cqw - 37rem - 2px) / 5)));
+    --game-card-frame-width: min(16rem, max(10rem, calc((100cqw - 33rem) / 4)));
+    --black-card-frame-width: calc(var(--game-card-frame-width) + 4px);
     width: 100vw;
     margin-left: calc(50% - 50vw);
     padding-right: 1rem;
@@ -588,7 +590,7 @@
   .table-layout {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(13rem, 16rem) calc(var(--game-card-frame-width) + 0.9rem + 2px) minmax(0, 1fr);
+    grid-template-columns: minmax(13rem, 16rem) calc(var(--black-card-frame-width) + 0.9rem + 2px) minmax(0, 1fr);
     grid-template-rows: minmax(18rem, auto) minmax(10rem, 1fr);
     align-items: stretch;
     gap: 0.55rem;
@@ -912,7 +914,7 @@
     grid-column: 2;
     grid-row: 1;
     padding: 0.45rem;
-    place-content: center;
+    place-content: start center;
   }
 
   .cards-panel {
@@ -969,7 +971,7 @@
   }
 
   .empty-responses {
-    --manatee-belly-color: #fffefa;
+    --manatee-belly-color: transparent;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1046,6 +1048,7 @@
   }
 
   .hand-grid {
+    container-type: inline-size;
     display: flex;
     flex-wrap: nowrap;
     align-items: flex-start;
@@ -1060,10 +1063,17 @@
   }
 
   .hand-grid :global(.playing-card) {
-    flex: 1 1 0;
-    width: 100%;
+    flex: 0 0 clamp(6rem, calc(10cqi - 0.45rem), 9rem);
+    width: clamp(6rem, calc(10cqi - 0.45rem), 9rem);
     min-width: 0;
     max-width: 9rem;
+  }
+
+  @container (max-width: 75rem) {
+    .hand-grid :global(.playing-card) {
+      flex-basis: 7.75rem;
+      width: 7.75rem;
+    }
   }
 
   .submission-grid {
@@ -1081,7 +1091,7 @@
     align-items: center;
     align-content: center;
     gap: 0.2rem;
-    width: min(calc(var(--game-card-frame-width) * var(--submission-pick-count, 1)), 100%);
+    width: min(calc((var(--game-card-frame-width) + 2px) * var(--submission-pick-count, 1)), 100%);
     padding: 0;
     border: 1px solid #ccd5d1;
     border-radius: 0.38rem;
@@ -1120,6 +1130,13 @@
     box-shadow: 0 0 0 1px #5754c7;
   }
 
+  :global(html[data-theme='dark']) button.submission.selected {
+    border-color: #8b5cf6;
+    box-shadow:
+      0 0 0 1px #8b5cf6,
+      0 0 0 4px rgb(139 92 246 / 38%);
+  }
+
   .submission.winner {
     border: 3px solid var(--sea);
     border-radius: 0.38rem;
@@ -1127,6 +1144,14 @@
       0 0 0 1px var(--sea),
       0 0 0 4px var(--sea-soft);
     background: var(--sea-soft);
+  }
+
+  :global(html[data-theme='dark']) .submission.winner {
+    border-color: #58c4a7;
+    box-shadow:
+      0 0 0 1px #58c4a7,
+      0 0 0 4px rgb(88 196 167 / 32%);
+    background: #263f3b;
   }
 
   button.submission.winner:hover:not(:disabled) {
@@ -1169,6 +1194,105 @@
     color: var(--sea);
     font-size: 1.15rem;
     font-weight: 800;
+  }
+
+  :global(html[data-theme='dark']) .game-board {
+    --ink: #d1d5db;
+    --muted: #aab4c0;
+    --line: #3b4652;
+    --paper: #242d37;
+    --sea: #347b73;
+    --sea-soft: #263b39;
+    --coral: #b75c4a;
+  }
+
+  :global(html[data-theme='dark']) .player-list li {
+    border-color: #3b4652;
+  }
+
+  :global(html[data-theme='dark']) .player-list li.current-player {
+    background: #263a38;
+  }
+
+  :global(html[data-theme='dark']) .player-list li.winner-player {
+    background: #263b39;
+  }
+
+  :global(html[data-theme='dark']) .player-list li.disconnected-player {
+    background: #3b2b2b;
+  }
+
+  :global(html[data-theme='dark']) .player-mark {
+    background: #3a414a;
+    color: #c2cbd5;
+  }
+
+  :global(html[data-theme='dark']) .current-player .player-mark {
+    background: #31514c;
+    color: #b7d8d1;
+  }
+
+  :global(html[data-theme='dark']) .status.played {
+    background: #263b39;
+    color: #b7d8d1;
+  }
+
+  :global(html[data-theme='dark']) .status.judge {
+    background: #3a414a;
+    color: #c2cbd5;
+  }
+
+  :global(html[data-theme='dark']) .status.disconnected {
+    background: #4a302c;
+    color: #edb3a5;
+  }
+
+  :global(html[data-theme='dark']) .action-hub {
+    border-color: #3b4652;
+    border-top-color: var(--sea);
+    border-bottom-color: var(--sea);
+    background: #242d37;
+    color: var(--ink);
+  }
+
+  :global(html[data-theme='dark']) .action-hub h2 {
+    color: #79a9a2;
+  }
+
+  :global(html[data-theme='dark']) .action-phase {
+    color: #aab4c0;
+  }
+
+  :global(html[data-theme='dark']) .join-request-actions button {
+    border-color: var(--sea);
+    background: #303943;
+    color: #c2cbd5;
+  }
+
+  :global(html[data-theme='dark']) .judge-message {
+    background: rgb(36 45 55 / 92%);
+    color: var(--ink);
+  }
+
+  :global(html[data-theme='dark']) .submission {
+    border-color: #566273;
+    background: #303943;
+    color: var(--ink);
+  }
+
+  :global(html[data-theme='dark']) .submission.winner {
+    border-color: var(--sea);
+    background: #263b39;
+  }
+
+  :global(html[data-theme='dark']) :global(.player-menu) {
+    border-color: #3b4652;
+    background: #242d37;
+    color: var(--ink);
+  }
+
+  :global(html[data-theme='dark']) :global(.player-menu button:hover) {
+    background: #303943;
   }
 
   @media (max-width: 760px) {
@@ -1289,11 +1413,6 @@
 
     .submission {
       flex: 0 0 auto;
-    }
-
-    .hand-grid :global(.playing-card) {
-      flex: 0 0 min(9rem, 42vw);
-      width: min(9rem, 42vw);
     }
   }
 </style>

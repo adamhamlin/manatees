@@ -95,6 +95,10 @@ export class Gameplay {
     return this.#isStarting || this.#state !== 'created';
   }
 
+  getSubmittedCards(playerId: UserId): WhiteCard[] | undefined {
+    return this.#state === 'playing' ? this.cardPlayWaiter.getSignaledValue(playerId) : undefined;
+  }
+
   handlePlayerEvent(player: Player, event: ClientGameEvent): void {
     const parsedEvent = clientGameEventSchema.parse(event);
     match(parsedEvent)
@@ -112,6 +116,10 @@ export class Gameplay {
         this.gamePlayers.notifyAll({
           type: 'otherPlayerPlayedCards',
           payload: { player: player.user },
+        });
+        player.notify({
+          type: 'ownCardsPlayed',
+          payload: { cards: removedCards },
         });
         this.cardPlayWaiter.signal(player.user.id, removedCards);
       })

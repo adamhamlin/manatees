@@ -17,6 +17,23 @@
   --color-warning-border: #fcd34d;
 }
 
+html[data-theme='dark'] {
+  color-scheme: dark;
+  background-color: #171c22;
+  color: #d1d5db;
+  --color-primary: #0f596a;
+  --color-primary-dark: #276878;
+  --color-primary-soft: #1d353c;
+  --color-primary-border: #355d67;
+
+  --color-warning: #9a5a17;
+  --color-warning-dark: #e4b46e;
+  --color-warning-soft: #3d3021;
+  --color-warning-soft-hover: #51402a;
+  --color-warning-bg: #302719;
+  --color-warning-border: #805c1e;
+}
+
 /* Padding and border count toward an element's width, so `width: 100%` never overflows its container. */
 *,
 *::before,
@@ -27,7 +44,262 @@
 html,
 body {
   min-height: 100%;
+  margin: 0;
   background: #e8eff7;
+}
+
+html[data-theme='dark'] body,
+html[data-theme='dark'] main {
+  background-color: #171c22;
+  color: #d1d5db;
+}
+
+html[data-theme='dark'] nav {
+  border-color: #374151;
+  background: #202832;
+}
+
+html[data-theme='dark'] nav a {
+  color: #e5e7eb;
+}
+
+html[data-theme='dark']
+  :is(
+    .profile-dropdown,
+    .login-panel,
+    .public-games,
+    .game-card,
+    .join-waiting,
+    .panel,
+    .deck-workspace,
+    .players-panel,
+    .action-hub,
+    .cards-panel
+  ) {
+  border-color: #3b4652;
+  background-color: #242d37;
+  color: #e5e7eb;
+}
+
+html[data-theme='dark'] .profile-identity {
+  border-color: #3b4652;
+}
+
+html[data-theme='dark']
+  :is(
+    .profile-display-name,
+    .profile-menu-item,
+    .game-card,
+    .game-card strong,
+    .deck-workspace,
+    .players-panel,
+    .action-hub,
+    .cards-panel
+  ) {
+  color: #d1d5db;
+}
+
+html[data-theme='dark'] .profile-email,
+html[data-theme='dark'] .theme-status,
+html[data-theme='dark'] .game-card span {
+  color: #aab4c0;
+}
+
+html[data-theme='dark'] .profile-menu-item:hover {
+  background: #35404c;
+  color: #fff;
+}
+
+html[data-theme='dark'] :is(.game-card, .profile-trigger) {
+  border-color: #4b5866;
+}
+
+html[data-theme='dark'] dialog {
+  --ink: #d1d5db;
+  --muted: #aab4c0;
+  --line: #3b4652;
+  --sea: #347b73;
+  --sea-soft: #263b39;
+  border-color: #3b4652;
+  background: #242d37;
+  color: #d1d5db;
+}
+
+html[data-theme='dark'] dialog .dialog-form :is(input, textarea) {
+  border-color: #566273;
+  background: #1b222a;
+  color: #d1d5db;
+}
+
+html[data-theme='dark'] dialog :is(.icon-button, .secondary-button) {
+  border-color: #566273;
+  background: #303943;
+  color: #d1d5db;
+}
+
+html[data-theme='dark'] dialog .action-button {
+  border-color: #347b73;
+  background: #347b73;
+  color: #fff;
+}
+
+html[data-theme='dark'] :is(input, textarea, select) {
+  border-color: #566273;
+  background-color: #1b222a;
+  color: #d1d5db;
+}
+
+html[data-theme='dark'] :is(input, textarea, select)::placeholder {
+  color: #9ca8b6;
+}
+
+html[data-theme='dark'] .deck-editor-page {
+  --ink: #d1d5db;
+  --muted: #aab4c0;
+  --line: #3b4652;
+  --sea: #347b73;
+  --sea-soft: #263b39;
+  color: var(--ink);
+}
+
+html[data-theme='dark'] .deck-sidebar {
+  border-color: #3b4652;
+  background-color: #202832;
+  color: #d1d5db;
+}
+
+html[data-theme='dark'] .deck-list li {
+  border-color: transparent;
+  border-bottom-color: #3b4652;
+}
+
+html[data-theme='dark'] .deck-list li.active {
+  border-color: #355d67;
+  background: #263b39;
+}
+
+html[data-theme='dark'] .search-field {
+  border-color: #566273;
+  background: #1b222a;
+  color: #aab4c0;
+}
+
+html[data-theme='dark'] .search-field input {
+  color: #d1d5db;
+}
+
+html[data-theme='dark'] .search-field input::placeholder {
+  color: #9ca8b6;
+}
+
+html[data-theme='dark'] .row-action-menu {
+  border-color: #4b5866 !important;
+  background: #202832 !important;
+  color: #d1d5db !important;
+}
+
+html[data-theme='dark'] .row-action-menu button:not(.delete-item) {
+  color: #d1d5db !important;
+}
+
+html[data-theme='dark'] .row-action-menu button:hover {
+  background: #35404c !important;
+  color: #fff !important;
+}
+
+html[data-theme='dark'] .deck-editor-page :is(.card-list li, .card-tabs, .cards-scroll, .card-instructions) {
+  border-color: #3b4652;
+  background-color: #242d37;
+  color: #d1d5db;
+}
+
+html[data-theme='dark'] .deck-editor-page .card-copy mark {
+  background: #715b24 !important;
+  color: #fff1bd !important;
+}
+
+html[data-theme='dark'] .game-board {
+  --ink: #d1d5db;
+  --muted: #aab4c0;
+  --line: #3b4652;
+  --paper: #242d37;
+  --sea: #347b73;
+  --sea-soft: #263b39;
+  --coral: #b75c4a;
+  color: var(--ink);
+}
+
+html[data-theme='dark'] .game-board :is(.panel, .players-panel, .action-hub, .cards-panel, .join-requests) {
+  border-color: #3b4652;
+  background-color: #242d37;
+  color: #d1d5db;
+}
+
+html[data-theme='dark'] .playing-card.white-card {
+  --card-paper: #b8bdc3;
+  --card-ink: #202a2b;
+  border-color: #747b83;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 28%),
+    0 3px 8px rgb(0 0 0 / 18%);
+  background-image:
+    linear-gradient(180deg, #c7cbd0 0%, #b8bdc3 78%, #aeb4bb 100%),
+    repeating-linear-gradient(0deg, rgb(35 31 32 / 1%) 0 1px, transparent 1px 3px);
+}
+
+html[data-theme='dark'] button.playing-card:enabled:hover {
+  box-shadow: 0 13px 22px rgb(0 0 0 / 30%);
+}
+
+html[data-theme='dark'] .white-card .white-card-back {
+  --manatee-belly-color: #b8bdc3 !important;
+  border-color: #858b92;
+  background: repeating-linear-gradient(135deg, #c7cbd0 0 0.55rem, #aeb4bb 0.55rem 1.1rem);
+  color: #202a2b;
+}
+
+html[data-theme='dark'] :is(.home-page p, .lobby-page > section > p) {
+  color: #aab4c0;
+}
+
+html[data-theme='dark'] .profile-trigger {
+  border-color: transparent;
+  box-shadow: 0 0 0 1px #4b5866;
+}
+
+html[data-theme='dark'] .profile-trigger:focus-visible,
+html[data-theme='dark'] .profile-menu-item:focus-visible {
+  outline-color: #aab4c0;
+}
+
+.dark-mode-showcase {
+  --showcase-ink: #e5e7eb;
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid #3b4652;
+  border-radius: 0.75rem;
+  background: #171c22;
+  color: var(--showcase-ink);
+}
+
+.dark-mode-showcase .white-card {
+  --card-paper: #b8bdc3;
+  --card-ink: #202a2b;
+  border-color: #747b83;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 28%),
+    0 3px 8px rgb(0 0 0 / 18%);
+  background-image:
+    linear-gradient(180deg, #c7cbd0 0%, #b8bdc3 78%, #aeb4bb 100%),
+    repeating-linear-gradient(0deg, rgb(35 31 32 / 1%) 0 1px, transparent 1px 3px);
+}
+
+.dark-mode-showcase .white-card-back {
+  --manatee-belly-color: #b8bdc3 !important;
+  border-color: #858b92;
+  background: repeating-linear-gradient(135deg, #c7cbd0 0 0.55rem, #aeb4bb 0.55rem 1.1rem);
+  color: #202a2b;
 }
 
 .login-page {

@@ -65,7 +65,7 @@
   });
 </script>
 
-<main>
+<main class="lobby-page">
   <section>
     <div class="page-logo"><ManateeLogo mFontStyle="humanist" /></div>
     <h1>Lobby</h1>

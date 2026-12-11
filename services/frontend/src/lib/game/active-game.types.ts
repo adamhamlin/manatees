@@ -7,6 +7,7 @@ export type ActiveGameState = {
   blackCard: BlackCard | undefined;
   hand: WhiteCard[];
   submittedPlayerIds: string[];
+  ownSubmission: WhiteCard[];
   playedCards: WhiteCard[][];
   roundResult: { winner: User; winningCards: WhiteCard[] } | undefined;
   disconnectedPlayerIds: string[];
