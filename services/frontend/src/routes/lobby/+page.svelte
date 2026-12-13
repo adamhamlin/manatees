@@ -114,7 +114,7 @@
           {#each games as game (game.id)}
             <button class="game-card" type="button" onclick={() => openGame(game.id)}>
               <strong>{game.gameConfig.gameName}</strong>
-              <span>{game.humanPlayerCount} players · {game.inProgress ? 'In progress' : 'Not started'}</span>
+              <span>{game.playerCount} players · {game.inProgress ? 'In progress' : 'Not started'}</span>
               <span class="creator-label">Creator: {game.admin.displayName}</span>
             </button>
           {/each}

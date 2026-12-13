@@ -22,7 +22,6 @@ export class Gameplay {
 
   #state: GameplayState;
   #blackCard: BlackCard;
-  #allPlayedCards: WhiteCard[][] = [];
   #isStarting = false;
 
   constructor(
@@ -58,10 +57,13 @@ export class Gameplay {
 
     let winner: Player | null = null;
     while (!winner) {
-      winner = await Promise.race([this.playNextRound(), this.skipToNextRoundWaiter.wait()]);
+      this.skipToNextRoundWaiter.reset();
+      winner = await this.playNextRound();
     }
 
-    this.completeGame(winner);
+    if (winner) {
+      this.completeGame(winner);
+    }
   }
 
   get gameSnapshot(): Omit<GameSnapshot, 'admin'> {
@@ -79,14 +81,14 @@ export class Gameplay {
         state: matched,
         judge: this.judgePicker.getCurrentJudge().user,
         blackCard: this.#blackCard,
-        submittedPlayerIds: this.cardPlayWaiter.getSignaledKeys(),
+        submittedPlayerIds: [...this.cardPlayWaiter.getSignaledMap().keys()],
       }))
       .with('judging', 'roundCompleted', (matched) => ({
         ...baseInfo,
         state: matched,
         judge: this.judgePicker.getCurrentJudge().user,
         blackCard: this.#blackCard,
-        allPlayedCards: this.#allPlayedCards,
+        allPlayedCards: this.allPlayedCards(),
       }))
       .exhaustive();
   }
@@ -109,7 +111,7 @@ export class Gameplay {
         if (this.playerIsJudge(player)) {
           throw new GameConstraintViolationError('The Card Czar may not play cards');
         }
-        if (this.cardPlayWaiter.getSignaledKeys().includes(player.user.id)) {
+        if (this.cardPlayWaiter.getSignaledMap().has(player.user.id)) {
           throw new GameConstraintViolationError('Cards have already been played this round');
         }
         const removedCards = player.removeCardsFromHand(matched.payload.cards);
@@ -147,6 +149,12 @@ export class Gameplay {
     this.skipToNextRoundWaiter.signal(null);
   }
 
+  removePlayer(userId: UserId): boolean {
+    const shouldSkipRound = (this.#state === 'playing' || this.#state === 'judging') && this.playerIsJudge(userId);
+    this.cardPlayWaiter.removeKey(userId);
+    return shouldSkipRound;
+  }
+
   autoPlayPlayer(userId: UserId): void {
     if (this.#state !== 'playing') {
       throw new GameConstraintViolationError(`Cannot auto-play for a player during ${this.#state} state`);
@@ -156,7 +164,7 @@ export class Gameplay {
     if (this.playerIsJudge(player)) {
       throw new GameConstraintViolationError('The judge cannot play cards');
     }
-    if (this.cardPlayWaiter.getSignaledKeys().includes(userId)) {
+    if (this.cardPlayWaiter.getSignaledMap().has(userId)) {
       throw new GameConstraintViolationError('Player has already played cards this round');
     }
 
@@ -169,6 +177,9 @@ export class Gameplay {
   }
 
   reset(): void {
+    this.skipToNextRoundWaiter.signal(null);
+    this.cardPlayWaiter.reset();
+    this.judgeWaiter.reset();
     this.#isStarting = false;
     this.#state = 'created';
     emitGamesChanged();
@@ -176,13 +187,11 @@ export class Gameplay {
 
   // PRIVATE METHODS FOLLOW...
 
-  private async playNextRound(): Promise<Player> {
+  private async playNextRound(): Promise<Player | null> {
     this.onRoundStarting();
     this.judgePicker.setNextJudge();
     this.cardPlayWaiter.reset();
-    this.#allPlayedCards = [];
     this.judgeWaiter.reset();
-    this.skipToNextRoundWaiter.reset();
     this.dealCards();
 
     if (this.#state === 'created') {
@@ -202,13 +211,16 @@ export class Gameplay {
 
     this.playCardsForRandoPlayers();
 
-    const allPlayedCardsMap = await this.cardPlayWaiter.wait();
-    this.#allPlayedCards = shuffle([...allPlayedCardsMap.values()]);
+    const cardPlayResult = await this.waitForRoundAction(this.cardPlayWaiter.wait());
+    if (cardPlayResult.kind === 'skipped') {
+      return null;
+    }
+    const allPlayedCardsMap = cardPlayResult.value;
     this.#state = 'judging';
     this.gamePlayers.notifyAll({
       type: 'allPlayersPlayedCards',
       payload: {
-        allPlayedCards: this.#allPlayedCards,
+        allPlayedCards: this.allPlayedCards(),
       },
     });
 
@@ -219,7 +231,11 @@ export class Gameplay {
       this.judgeWaiter.signal(randomSubmission.map((card) => card.id));
     }
 
-    const cardsPickedByJudge = await this.judgeWaiter.wait();
+    const judgeResult = await this.waitForRoundAction(this.judgeWaiter.wait());
+    if (judgeResult.kind === 'skipped') {
+      return null;
+    }
+    const cardsPickedByJudge = judgeResult.value;
     const { winner, winningCards } = this.getRoundWinnerInfo(cardsPickedByJudge, allPlayedCardsMap);
     winner.incrementScore();
 
@@ -233,14 +249,23 @@ export class Gameplay {
     });
 
     // Introduce a delay before moving on to the next roudn
-    await new Promise((resolve) => setTimeout(resolve, 5_000));
+    const delayResult = await this.waitForRoundAction(new Promise<void>((resolve) => setTimeout(resolve, 5_000)));
+    if (delayResult.kind === 'skipped') {
+      return null;
+    }
 
     if (winner.getScore() >= this.gameConfig.winningScore) {
       // Game is over
       return winner;
-    } else {
-      return this.playNextRound();
     }
+    return null;
+  }
+
+  private waitForRoundAction<T>(promise: Promise<T>): Promise<{ kind: 'result'; value: T } | { kind: 'skipped' }> {
+    return Promise.race([
+      promise.then((value) => ({ kind: 'result' as const, value })),
+      this.skipToNextRoundWaiter.wait().then(() => ({ kind: 'skipped' as const })),
+    ]);
   }
 
   private dealCards(): void {
@@ -276,6 +301,10 @@ export class Gameplay {
         });
       }
     });
+  }
+
+  private allPlayedCards(): WhiteCard[][] {
+    return shuffle([...this.cardPlayWaiter.getSignaledMap().values()]);
   }
 
   private completeGame(winner: Player): void {

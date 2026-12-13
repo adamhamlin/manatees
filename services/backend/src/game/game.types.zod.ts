@@ -2,13 +2,13 @@ import { z } from 'zod';
 
 export {
   gameCancelledReasonSchema,
+  gameRoundSkippedReasonSchema,
   gameplayStateSchema,
   playerCurrentGameplayInfoSchema,
   playerLeftGameReasonSchema,
   playersAndScoresSchema,
 } from '@manatees/shared/types';
 
-export const gameRoundSkippedReasonSchema = z.enum(['skippedByAdmin', 'playerLeft']);
 export const gameAdminActionSchema = z.enum([
   'start',
   'updateConfig',

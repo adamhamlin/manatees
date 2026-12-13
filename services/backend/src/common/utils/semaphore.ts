@@ -67,8 +67,17 @@ export class MappedReverseSemaphore<K extends PropertyKey, V> extends BaseRevers
     }
   }
 
-  getSignaledKeys(): K[] {
-    return [...this.resultMap.keys()];
+  getSignaledMap(): ReadonlyMap<K, V> {
+    return this.resultMap;
+  }
+
+  removeKey(key: K): void {
+    this.expectedMapKeys.delete(key);
+    this.resultMap.delete(key);
+
+    if (this.isComplete()) {
+      this.promiseResolver(this.resultMap);
+    }
   }
 
   getSignaledValue(key: K): V | undefined {

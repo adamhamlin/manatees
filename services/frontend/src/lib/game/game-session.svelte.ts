@@ -1,5 +1,9 @@
 import type { ActiveGameState } from '$lib/game/active-game.types';
-import { ManateesGameWebSocketClient, type GameWebSocketConnectionStatus } from '$lib/game/game-websocket.client';
+import {
+  ManateesGameWebSocketClient,
+  type GameWebSocketConnectionStatus,
+  type GameWebSocketReconnectProgress,
+} from '$lib/game/game-websocket.client';
 import type { PreGameState } from '$lib/game/pre-game.types';
 import { currentUser } from '$lib/utils/current-user.utils';
 import { dismissToast, showErrorToast, showWarningToast } from '$lib/utils/toast.utils';
@@ -19,9 +23,12 @@ import { match } from 'ts-pattern';
 type GameSessionState = {
   connectionStatus: GameWebSocketConnectionStatus;
   showConnectionStatus: boolean;
+  reconnectAttempt: number;
+  reconnectRetryInSeconds: number | undefined;
   adminUser: User | undefined;
   playersAndScores: PlayersAndScores;
   gamePhase: GameplayState | undefined;
+  roundStartedCount: number;
   judge: User | undefined;
   blackCard: BlackCard | undefined;
   hand: WhiteCard[];
@@ -57,9 +64,12 @@ export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: 
   const state = $state<GameSessionState>({
     connectionStatus: 'connecting',
     showConnectionStatus: false,
+    reconnectAttempt: 0,
+    reconnectRetryInSeconds: undefined,
     adminUser: undefined,
     playersAndScores: {},
     gamePhase: undefined,
+    roundStartedCount: 0,
     judge: undefined,
     blackCard: undefined,
     hand: [],
@@ -77,8 +87,13 @@ export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: 
   let activeGameId: string | undefined;
   let connectionStatusTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function updateConnectionStatus(status: GameWebSocketConnectionStatus): void {
+  function updateConnectionStatus(
+    status: GameWebSocketConnectionStatus,
+    reconnectProgress?: GameWebSocketReconnectProgress,
+  ): void {
     state.connectionStatus = status;
+    state.reconnectAttempt = reconnectProgress?.attempt ?? 0;
+    state.reconnectRetryInSeconds = reconnectProgress?.retryInSeconds;
     if (status === 'connected' || status === 'disconnected') {
       if (connectionStatusTimer) {
         clearTimeout(connectionStatusTimer);
@@ -193,8 +208,13 @@ export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: 
           showWarningToast('The admin played cards for you.', `admin-auto-play:${payload.player.id}`);
         }
       })
-      .with({ type: 'adminSkippedRound' }, () => {
-        if (!isAdmin()) {
+      .with({ type: 'roundSkipped' }, ({ payload }) => {
+        if (payload.reason === 'judgeLeft') {
+          showWarningToast(
+            'The round was skipped because the judge left the game.',
+            `round-skipped-player-left:${state.blackCard?.id ?? 'unknown'}`,
+          );
+        } else if (!isAdmin()) {
           showWarningToast('The admin skipped to the next round.', 'admin-skipped-round');
         }
       })
@@ -226,6 +246,7 @@ export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: 
       })
       .with({ type: 'roundStarted' }, ({ payload }) => {
         state.gamePhase = 'playing';
+        state.roundStartedCount += 1;
         state.judge = payload.judge;
         state.blackCard = payload.blackCard;
         state.playersAndScores = payload.playersAndScores;
@@ -273,6 +294,7 @@ export function createGameSession({ onNavigateToLobby, onRequestRemovePlayer }: 
     get activeGameState(): ActiveGameState {
       return {
         gamePhase: state.gamePhase,
+        roundStartedCount: state.roundStartedCount,
         playersAndScores: state.playersAndScores,
         judge: state.judge,
         blackCard: state.blackCard,

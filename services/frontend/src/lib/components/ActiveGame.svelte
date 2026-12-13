@@ -4,14 +4,24 @@
   import PlayingCard from '$lib/components/PlayingCard.svelte';
   import type { ActiveGameState } from '$lib/game/active-game.types';
   import { formatBlackCardText } from '$lib/game/card-format';
-  import type { ClientGameEvent, DeckSearchHit, User, UserWithProfile, WhiteCard } from '@manatees/shared/types';
+  import { RANDO_PLAYER_NAMES } from '$lib/game/rando-player-names';
+  import {
+    configuration,
+    type ClientGameEvent,
+    type DeckSearchHit,
+    type User,
+    type UserWithProfile,
+    type WhiteCard,
+  } from '@manatees/shared/types';
   import { Popover } from 'flowbite-svelte';
   import { ChevronDown, ChevronUp } from 'lucide-svelte';
+  import { shuffle } from 'radashi';
   import { onDestroy, onMount } from 'svelte';
 
   const BLACK_CARD_REVEAL_DELAY_MS = 1_200;
 
   type Props = {
+    gameId: string;
     gameState: ActiveGameState;
     currentUser: (UserWithProfile & { isAdmin: boolean }) | undefined;
     joinRequests: Array<{ user: User; isApproved: boolean }>;
@@ -25,6 +35,7 @@
   };
 
   let {
+    gameId,
     gameState,
     currentUser,
     joinRequests,
@@ -47,12 +58,28 @@
   let revealedBlackCardId = $state<number>();
   let blackCardRevealTimeout: ReturnType<typeof setTimeout> | undefined;
   let lastScrolledWinningSubmissionKey = '';
-  let previousGamePhase: ActiveGameState['gamePhase'];
+  let previousRoundStartedCount: number | undefined;
   let openPlayerMenuId = $state<string>();
+  let isPlayerCountMenuOpen = $state(false);
+  let isAddingRando = $state(false);
+  let availableRandoPlayerNames = $state(shuffle([...RANDO_PLAYER_NAMES]));
 
   const players = $derived(
     Object.values(gameState.playersAndScores).sort(
       (left, right) => right.score - left.score || left.user.name.localeCompare(right.user.name),
+    ),
+  );
+  const playerCount = $derived(players.length + joinRequests.filter((request) => request.isApproved).length);
+  const occupiedPlayerIds = $derived(
+    new Set([...players.map((player) => player.user.id), ...joinRequests.map((request) => request.user.id)]),
+  );
+  const availableRandoPlayerName = $derived(availableRandoPlayerNames.find((name) => !occupiedPlayerIds.has(name)));
+  const canAddRandoPlayer = $derived(
+    Boolean(
+      currentUser?.isAdmin &&
+      playerCount < configuration.game.players.maxPlayers &&
+      gameState.gamePhase !== 'gameCompleted' &&
+      availableRandoPlayerName,
     ),
   );
   const isJudge = $derived(Boolean(currentUser && gameState.judge && currentUser.id === gameState.judge.id));
@@ -114,10 +141,12 @@
 
   $effect(() => {
     const currentGamePhase = gameState.gamePhase;
+    const roundStarted =
+      previousRoundStartedCount !== undefined && gameState.roundStartedCount !== previousRoundStartedCount;
     if (currentGamePhase === 'judging') {
       responsesCollapsed = false;
     }
-    if (currentGamePhase === 'playing' && previousGamePhase !== 'playing') {
+    if (roundStarted) {
       responsesCollapsed = !isJudge;
       selectedCardIds = [];
       selectedSubmission = undefined;
@@ -127,10 +156,10 @@
         clearTimeout(blackCardRevealTimeout);
       }
       revealedBlackCardId = undefined;
-      const blackCardId = gameState.blackCard?.id;
-      if (blackCardId !== undefined) {
+      const currentBlackCardId = gameState.blackCard?.id;
+      if (currentBlackCardId !== undefined) {
         blackCardRevealTimeout = setTimeout(() => {
-          revealedBlackCardId = blackCardId;
+          revealedBlackCardId = currentBlackCardId;
           blackCardRevealTimeout = undefined;
         }, BLACK_CARD_REVEAL_DELAY_MS);
       }
@@ -142,8 +171,19 @@
       if (gameState.blackCard) {
         revealedBlackCardId = gameState.blackCard.id;
       }
+    } else if (
+      currentGamePhase === 'playing' &&
+      !blackCardRevealTimeout &&
+      gameState.blackCard &&
+      revealedBlackCardId !== gameState.blackCard.id
+    ) {
+      if (blackCardRevealTimeout) {
+        clearTimeout(blackCardRevealTimeout);
+        blackCardRevealTimeout = undefined;
+      }
+      revealedBlackCardId = gameState.blackCard.id;
     }
-    previousGamePhase = currentGamePhase;
+    previousRoundStartedCount = gameState.roundStartedCount;
   });
 
   $effect(() => {
@@ -186,6 +226,24 @@
     const result = await apiClient.getDecks();
     if (result.success) {
       deckWatermarks = Object.fromEntries(result.data.decks.map((deck: DeckSearchHit) => [deck.id, deck.watermark]));
+    }
+  }
+
+  async function addRandoPlayer(): Promise<void> {
+    if (!canAddRandoPlayer || isAddingRando || !availableRandoPlayerName) {
+      return;
+    }
+
+    const randoPlayerId = availableRandoPlayerName;
+    availableRandoPlayerNames = availableRandoPlayerNames.filter((name) => name !== randoPlayerId);
+    isAddingRando = true;
+    const result = await apiClient.addPlayer(gameId, randoPlayerId);
+    isAddingRando = false;
+
+    if (result.success) {
+      isPlayerCountMenuOpen = false;
+    } else {
+      availableRandoPlayerNames = [...availableRandoPlayerNames, randoPlayerId];
     }
   }
 
@@ -249,7 +307,41 @@
     <aside class="players-panel" aria-label="Players and scores">
       <div class="panel-heading">
         <h2>Scoreboard</h2>
-        <span>{players.length + joinRequests.filter((request) => request.isApproved).length} players</span>
+        {#if currentUser?.isAdmin}
+          <button
+            class="player-count-trigger"
+            id="player-count-trigger"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={isPlayerCountMenuOpen}>
+            {playerCount} players
+            <ChevronDown size={14} aria-hidden="true" />
+          </button>
+          <Popover
+            triggeredBy="#player-count-trigger"
+            trigger="click"
+            placement="bottom-end"
+            strategy="fixed"
+            offset={8}
+            arrow={false}
+            role="menu"
+            class="player-menu"
+            classes={{ content: 'p-0' }}
+            isOpen={isPlayerCountMenuOpen}
+            ontoggle={(event) => {
+              isPlayerCountMenuOpen = event.newState === 'open';
+            }}>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!canAddRandoPlayer || isAddingRando}
+              onclick={() => void addRandoPlayer()}>
+              {isAddingRando ? 'Adding Rando...' : 'Add Rando Player'}
+            </button>
+          </Popover>
+        {:else}
+          <span>{playerCount} players</span>
+        {/if}
       </div>
       {#if currentUser?.isAdmin && joinRequests.some((request) => !request.isApproved)}
         <section class="join-requests" aria-labelledby="join-requests-title">
@@ -275,8 +367,8 @@
         </section>
       {/if}
       <ol class="player-list">
-        {#each players as player (player.user.id)}
-          {@const playerMenuTriggerId = `player-actions-${player.user.id}`}
+        {#each players as player, index (player.user.id)}
+          {@const playerMenuTriggerId = `player-actions-${index}`}
           {@const playerIsCurrentUser = player.user.id === currentUser?.id}
           {@const playerIsJudge = player.user.id === gameState.judge?.id}
           {@const playerIsWinner = player.user.id === gameState.roundResult?.winner.id}
@@ -695,6 +787,31 @@
     font-weight: 650;
   }
 
+  .player-count-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .player-count-trigger:hover,
+  .player-count-trigger[aria-expanded='true'] {
+    color: var(--ink);
+    text-decoration: underline;
+  }
+
+  .player-count-trigger:focus-visible {
+    outline: 2px solid var(--sea);
+    outline-offset: 2px;
+  }
+
   .player-list {
     display: grid;
     gap: 0.25rem;
@@ -805,6 +922,11 @@
 
   :global(.player-menu button:first-child:hover) {
     background: var(--sea-soft);
+  }
+
+  :global(.player-menu button:disabled) {
+    cursor: default;
+    opacity: 0.55;
   }
 
   .player-name,

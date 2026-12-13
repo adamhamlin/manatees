@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   blackCardSchema,
   gameCancelledReasonSchema,
+  gameRoundSkippedReasonSchema,
   gameSnapshotSchema,
   gameSettingsSchema,
   playerLeftGameReasonSchema,
@@ -97,8 +98,8 @@ export const serverGameEventSchema = z.discriminatedUnion('type', [
     payload: z.strictObject({ player: userSchema }),
   }),
   z.strictObject({
-    type: z.literal('adminSkippedRound'),
-    payload: z.strictObject({}),
+    type: z.literal('roundSkipped'),
+    payload: z.strictObject({ reason: gameRoundSkippedReasonSchema }),
   }),
   z.strictObject({
     type: z.literal('allPlayersPlayedCards'),

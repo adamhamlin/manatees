@@ -18,6 +18,7 @@ export const userWithProfileSchema = userSchema.extend({
 
 export const gameplayStateSchema = z.enum(['created', 'playing', 'judging', 'roundCompleted', 'gameCompleted']);
 export const playerLeftGameReasonSchema = z.enum(['voluntary', 'connectionLost', 'removedByAdmin']);
+export const gameRoundSkippedReasonSchema = z.enum(['skippedByAdmin', 'judgeLeft']);
 export const gameCancelledReasonSchema = z.enum(['cancelledByAdmin', 'tooFewHumanPlayers', 'internalError']);
 
 const playerInfoSchema = z.strictObject({
@@ -115,6 +116,7 @@ export type GameSummary = z.infer<typeof gameSummarySchema>;
 export type DeckSearchHit = z.infer<typeof deckSearchHitSchema>;
 export type GameplayState = z.infer<typeof gameplayStateSchema>;
 export type PlayerLeftGameReason = z.infer<typeof playerLeftGameReasonSchema>;
+export type GameRoundSkippedReason = z.infer<typeof gameRoundSkippedReasonSchema>;
 export type GameCancelledReason = z.infer<typeof gameCancelledReasonSchema>;
 export type Player = z.infer<typeof playerInfoSchema>;
 export type PlayersAndScores = z.infer<typeof playersAndScoresSchema>;
