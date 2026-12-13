@@ -2,6 +2,7 @@
   import { apiClient } from '$lib/api/api-client';
   import { environment } from '$lib/environment';
   import type { PreGameState } from '$lib/game/pre-game.types';
+  import { RANDO_PLAYER_NAMES } from '$lib/game/rando-player-names';
   import { showErrorToast, showSuccessToast } from '$lib/utils/toast.utils';
   import { configuration, type DeckSearchHit, type Player } from '@manatees/shared/types';
   import { assertCondition, assertDefined } from '@manatees/shared/utils/misc.utils';
@@ -20,21 +21,7 @@
   let { gameId, gameState, isAdmin }: Props = $props();
 
   const minimumHumanPlayerCount = configuration.game.players.minHumanPlayers;
-  const randoPlayerNames = shuffle([
-    'Rando Cardrissian',
-    'Rando Cardrissian, Jr.',
-    "Rando's Peri Peri",
-    'Randalf the Grey',
-    'Randalf the White',
-    'Randrew Garfield',
-    'Rando the Giant',
-    'Dr. Rando M.D., Esq.',
-    'Rando Schwarzenando',
-    'Randy Richter',
-    'Marlon Rando',
-    'Rando Man Randy Savage',
-    'Randomhnall Gleeson',
-  ]);
+  const randoPlayerNames = shuffle([...RANDO_PLAYER_NAMES]);
 
   let availableDecks = $state<DeckSearchHit[]>([]);
   let isLoadingDecks = $state(false);
@@ -46,6 +33,7 @@
 
   const players = $derived(Object.entries(gameState.playersAndScores));
   const isAtPlayerLimit = $derived(players.length >= configuration.game.players.maxPlayers);
+  const availableRandoPlayerNames = $derived(randoPlayerNames.filter((name) => !gameState.playersAndScores[name]));
   const humanPlayerCount = $derived(
     Object.values(gameState.playersAndScores).filter((player) => player.isHuman).length,
   );
@@ -160,7 +148,7 @@
     }
 
     isAddingRando = true;
-    const randoPlayerId = randoPlayerNames.pop();
+    const randoPlayerId = availableRandoPlayerNames.pop();
     assertDefined(randoPlayerId, 'No automated player names remain');
 
     const result = await apiClient.addPlayer(gameId, randoPlayerId);
@@ -260,12 +248,14 @@
           class="add-player-control"
           title={isAtPlayerLimit
             ? `A game can have at most ${configuration.game.players.maxPlayers} players.`
-            : undefined}>
+            : availableRandoPlayerNames.length === 0
+              ? 'All automated Rando names are already in this game.'
+              : undefined}>
           <button
             class="secondary-button"
             type="button"
             onclick={() => void handleAddRando()}
-            disabled={isAddingRando || isAtPlayerLimit}>
+            disabled={isAddingRando || isAtPlayerLimit || availableRandoPlayerNames.length === 0}>
             {isAddingRando ? 'Adding Rando...' : 'Add automated Rando player'}
           </button>
         </span>

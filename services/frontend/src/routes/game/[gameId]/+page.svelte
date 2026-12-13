@@ -311,9 +311,17 @@
     </header>
     {#if gameSession.state.showConnectionStatus}
       <p class="connection-status" role="status" aria-live="polite">
-        {gameSession.state.connectionStatus === 'connecting'
-          ? 'Connecting to the game...'
-          : 'Connection interrupted. Reconnecting...'}
+        {#if gameSession.state.connectionStatus === 'connecting'}
+          Connecting to the game...
+        {:else if gameSession.state.reconnectRetryInSeconds !== undefined && gameSession.state.reconnectRetryInSeconds > 0}
+          Connection interrupted. Retrying in {gameSession.state.reconnectRetryInSeconds}
+          {gameSession.state.reconnectRetryInSeconds === 1 ? 'second' : 'seconds'} (attempt
+          {gameSession.state.reconnectAttempt})...
+        {:else if gameSession.state.connectionStatus === 'reconnecting'}
+          Connection interrupted. Reconnecting (attempt {gameSession.state.reconnectAttempt})...
+        {:else}
+          Connection interrupted. Reconnecting...
+        {/if}
       </p>
     {/if}
 
@@ -328,6 +336,7 @@
       </div>
     {:else if gameSession.state.isGameStarted}
       <ActiveGame
+        {gameId}
         gameState={gameSession.activeGameState}
         currentUser={$currentUser ? { ...$currentUser, isAdmin } : undefined}
         joinRequests={gameSession.state.joinRequests}
@@ -482,12 +491,15 @@
   }
 
   .connection-status {
+    box-sizing: border-box;
+    width: min(100%, 76rem);
+    justify-self: center;
     margin: 0;
     padding: 0.75rem 1rem;
-    border: 1px solid #e5a33c;
+    border: 1px solid var(--color-warning-border);
     border-radius: 0.5rem;
-    background: #fff5df;
-    color: #70400c;
+    background: var(--color-warning-bg);
+    color: var(--color-warning-dark);
     text-align: center;
   }
 

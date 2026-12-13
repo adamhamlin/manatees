@@ -1,0 +1,15 @@
+export const RANDO_PLAYER_NAMES = [
+  'Rando Cardrissian',
+  'Rando Cardrissian, Jr.',
+  "Rando's Peri Peri",
+  'Randalf the Grey',
+  'Randalf the White',
+  'Randrew Garfield',
+  'Rando the Giant',
+  'Dr. Rando M.D., Esq.',
+  'Rando Schwarzenando',
+  'Randy Richter',
+  'Marlon Rando',
+  'Rando Man Randy Savage',
+  'Randomhnall Gleeson',
+] as const;

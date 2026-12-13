@@ -3,20 +3,25 @@ import { serverGameEventSchema, type ClientGameEvent, type ServerGameEvent } fro
 import { environment } from '../environment';
 
 export type GameWebSocketConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
+export type GameWebSocketReconnectProgress = { attempt: number; retryInSeconds: number };
 
 const RECONNECT_BASE_DELAY_MS = 1_000;
-const RECONNECT_MAX_DELAY_MS = 10_000;
+const RECONNECT_MAX_DELAY_MS = 5_000;
 
 export class ManateesGameWebSocketClient {
   private socket: WebSocket | undefined;
   private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+  private reconnectCountdownTimer: ReturnType<typeof setInterval> | undefined;
   private reconnectAttempts = 0;
   private isDisconnected = false;
 
   constructor(
     private readonly gameId: string,
     private readonly onMessage: (message: ServerGameEvent) => void,
-    private readonly onStatusChange: (status: GameWebSocketConnectionStatus) => void,
+    private readonly onStatusChange: (
+      status: GameWebSocketConnectionStatus,
+      reconnectProgress?: GameWebSocketReconnectProgress,
+    ) => void,
     private readonly onError: (error: unknown) => void,
   ) {}
 
@@ -30,6 +35,7 @@ export class ManateesGameWebSocketClient {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = undefined;
     }
+    this.clearReconnectCountdown();
 
     const socket = this.socket;
     this.socket = undefined;
@@ -85,7 +91,6 @@ export class ManateesGameWebSocketClient {
           return;
         }
 
-        this.onStatusChange('reconnecting');
         this.scheduleReconnect();
       });
     } catch (error) {
@@ -109,9 +114,32 @@ export class ManateesGameWebSocketClient {
     const delay = Math.min(RECONNECT_BASE_DELAY_MS * 2 ** this.reconnectAttempts, RECONNECT_MAX_DELAY_MS);
     const jitteredDelay = Math.round(delay * (0.75 + Math.random() * 0.5));
     this.reconnectAttempts += 1;
+    const attempt = this.reconnectAttempts;
+    const reconnectAt = Date.now() + jitteredDelay;
+    let lastReportedSeconds = -1;
+    const updateCountdown = (): void => {
+      const retryInSeconds = Math.max(0, Math.ceil((reconnectAt - Date.now()) / 1_000));
+      if (retryInSeconds === lastReportedSeconds) {
+        return;
+      }
+
+      lastReportedSeconds = retryInSeconds;
+      this.onStatusChange('reconnecting', { attempt, retryInSeconds });
+    };
+
+    updateCountdown();
+    this.reconnectCountdownTimer = setInterval(updateCountdown, 250);
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = undefined;
+      this.clearReconnectCountdown();
       this.openSocket();
     }, jitteredDelay);
+  }
+
+  private clearReconnectCountdown(): void {
+    if (this.reconnectCountdownTimer) {
+      clearInterval(this.reconnectCountdownTimer);
+      this.reconnectCountdownTimer = undefined;
+    }
   }
 }

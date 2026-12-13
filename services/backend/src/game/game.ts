@@ -25,7 +25,7 @@ export class Game {
   private readonly gameDeck: GameDeck;
   private readonly gameplay: Gameplay;
   private readonly pendingJoinRequests = new Map<UserId, HumanPlayer>();
-  private readonly approvedJoinRequests = new Map<UserId, HumanPlayer>();
+  private readonly approvedJoinRequests = new Map<UserId, Player>();
   private readonly disconnectTimers = new Map<
     UserId,
     { notice: ReturnType<typeof setTimeout>; removal: ReturnType<typeof setTimeout> }
@@ -76,6 +76,7 @@ export class Game {
         }
         return;
       }
+      throw new GameConstraintViolationError(`Player ${player.user.id} is already in this game`);
     }
 
     const pendingPlayer = this.pendingJoinRequests.get(player.user.id);
@@ -93,19 +94,27 @@ export class Game {
 
     const approvedPlayer = this.approvedJoinRequests.get(player.user.id);
     if (approvedPlayer) {
-      if (!(player instanceof HumanPlayer)) {
-        throw new GameConstraintViolationError('Only human players can reconnect to an approved join request');
+      if (approvedPlayer instanceof HumanPlayer && player instanceof HumanPlayer) {
+        approvedPlayer.reconnect(player);
+        approvedPlayer.notify({
+          type: 'playerJoinRequestUpdated',
+          payload: { player: approvedPlayer.user, isApproved: true },
+        });
+        return;
       }
-      approvedPlayer.reconnect(player);
-      approvedPlayer.notify({
-        type: 'playerJoinRequestUpdated',
-        payload: { player: approvedPlayer.user, isApproved: true },
-      });
-      return;
+      throw new GameConstraintViolationError(`Player ${player.user.id} is already approved to join`);
+    }
+
+    if (this.gameplay.gameSnapshot.state === 'gameCompleted') {
+      throw new GameConstraintViolationError('Cannot add players to a completed game');
     }
 
     if (this.gameplay.isInProgress()) {
-      this.requestPlayerAdmission(player);
+      if (player instanceof HumanPlayer) {
+        this.requestPlayerAdmission(player);
+      } else {
+        this.queueApprovedPlayer(player);
+      }
       return;
     }
 
@@ -117,9 +126,7 @@ export class Game {
     if (!player) {
       throw new GameConstraintViolationError(`No pending join request for player ${userId}`);
     }
-    if (this.gamePlayers.getPlayerCount() + this.approvedJoinRequests.size >= configuration.game.players.maxPlayers) {
-      throw new GameConstraintViolationError('Game has reached its maximum player count');
-    }
+    this.assertRoomForNextRoundPlayer();
 
     this.pendingJoinRequests.delete(userId);
     this.approvedJoinRequests.set(userId, player);
@@ -176,6 +183,7 @@ export class Game {
 
   removePlayer(userId: UserId, reason: PlayerLeftGameReason): void {
     this.clearDisconnectTimers(userId);
+    const isGameInProgress = this.gameplay.isInProgress();
     const leavingPlayer = this.gamePlayers.get(userId);
     this.gamePlayers.notifyAll({
       type: 'playerLeft',
@@ -189,17 +197,13 @@ export class Game {
 
     this.logger.info({ reason }, `Player ${player.user.id} removed/left`);
 
-    this.gamePlayers.notifyAll({
-      type: 'gameSnapshot',
-      payload: this.getGameSnapshot(),
-    });
-
-    if (this.gameplay.isInProgress()) {
-      if (this.gamePlayers.tooFewHumanPlayers()) {
-        this.cancel('tooFewHumanPlayers');
-        return;
+    if (isGameInProgress && this.gamePlayers.tooFewHumanPlayers()) {
+      this.cancel('tooFewHumanPlayers');
+    } else if (isGameInProgress) {
+      const shouldSkipRound = this.gameplay.removePlayer(userId);
+      if (shouldSkipRound) {
+        this.skipToNextRound('judgeLeft');
       }
-      this.skipToNextRound('playerLeft');
     }
 
     if (this.gamePlayers.getHumanPlayerCount() === 0) {
@@ -211,6 +215,12 @@ export class Game {
     if (this.isAdmin(userId)) {
       this.electNewAdmin();
     }
+
+    // Game still intact -- notify everybody with latest status
+    this.gamePlayers.notifyAll({
+      type: 'gameSnapshot',
+      payload: this.getGameSnapshot(),
+    });
   }
 
   isAdmin(user: User | UserId): boolean {
@@ -275,9 +285,7 @@ export class Game {
   }
 
   skipToNextRound(reason: GameRoundSkippedReason): void {
-    if (reason === 'skippedByAdmin') {
-      this.gamePlayers.notifyAll({ type: 'adminSkippedRound', payload: {} });
-    }
+    this.gamePlayers.notifyAll({ type: 'roundSkipped', payload: { reason } });
     this.gameplay.skipToNextRound();
     this.logger.info({ reason }, `Round skipped`);
   }
@@ -343,11 +351,7 @@ export class Game {
     this.disconnectTimers.set(userId, { notice, removal });
   }
 
-  private requestPlayerAdmission(player: Player): void {
-    if (!(player instanceof HumanPlayer)) {
-      throw new GameConstraintViolationError('Only human players can request admission');
-    }
-
+  private requestPlayerAdmission(player: HumanPlayer): void {
     this.pendingJoinRequests.set(player.user.id, player);
     player.onClose(() => this.handleJoinRequestDisconnect(player));
     const event = {
@@ -357,6 +361,21 @@ export class Game {
     this.gamePlayers.notifyAll(event);
     player.notify({ type: 'gameSnapshot', payload: this.getGameSnapshot() });
     player.notify(event);
+  }
+
+  private queueApprovedPlayer(player: Player): void {
+    this.assertRoomForNextRoundPlayer();
+    this.approvedJoinRequests.set(player.user.id, player);
+    this.gamePlayers.notifyAll({
+      type: 'playerJoinRequestUpdated',
+      payload: { player: player.user, isApproved: true },
+    });
+  }
+
+  private assertRoomForNextRoundPlayer(): void {
+    if (this.gamePlayers.getPlayerCount() + this.approvedJoinRequests.size >= configuration.game.players.maxPlayers) {
+      throw new GameConstraintViolationError('Game has reached its maximum player count');
+    }
   }
 
   private notifyPendingJoinRequests(): void {

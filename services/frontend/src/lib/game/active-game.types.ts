@@ -2,6 +2,7 @@ import type { BlackCard, GameplayState, PlayersAndScores, User, WhiteCard } from
 
 export type ActiveGameState = {
   gamePhase: GameplayState | undefined;
+  roundStartedCount: number;
   playersAndScores: PlayersAndScores;
   judge: User | undefined;
   blackCard: BlackCard | undefined;

@@ -74,6 +74,7 @@ export async function startServer(): Promise<void> {
           return;
         }
 
+        fastify.log.warn(`Not allowed by CORS (expected ${publicOrigin} but got ${origin})`);
         callback(fastify.httpErrors.forbidden('Not allowed by CORS'), false);
       },
       credentials: true,
