@@ -45,11 +45,13 @@ async function upsertDeck(prisma: PrismaClient, deck: DeckJson): Promise<void> {
       createdBy: deck.createdBy ?? null,
       whiteCards: {
         createMany: {
+          skipDuplicates: true, // official deck json has duplicates
           data: deck.white.map((el) => ({ content: el.text })),
         },
       },
       blackCards: {
         createMany: {
+          skipDuplicates: true, // official deck json has duplicates
           data: deck.black.map((el) => ({ content: el.text, pickCount: el.pick })),
         },
       },
