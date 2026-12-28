@@ -11,10 +11,9 @@
   "author": "Adam C Hamlin <achamlin@gmail.com>",
   "scripts": {
     "build-shared": "npm run build --prefix ../shared",
+    "deploy-db": "prisma migrate deploy && prisma db seed",
     "prestart": "npm run build-shared",
     "start": "TS_NODE_FILES=true node ${MANATEES_SERVER_FLAGS:-} -r ts-node/register -r tsconfig-paths/register src/entrypoint.ts",
-    "preclientDriver": "npm run build-shared",
-    "clientDriver": "ts-node -r tsconfig-paths/register src/frontend/driver.ts",
     "generate": "prisma generate",
     "precompile": "npm run build-shared && npm run generate",
     "compile": "tsc -p ./",

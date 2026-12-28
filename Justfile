@@ -29,7 +29,7 @@ restart *services:
   just down {{services}}
   just up {{services}}
 
-# Open a PSQL shell for the DB
+# Open a PSQL shell for the local DB
 psql:
     PGOPTIONS=--search_path=app psql -h localhost -d manatees -U fallon
 
