@@ -12,7 +12,7 @@ Just for playing adhoc games with friends hosted on your local computer.
 
 ## Environment Configuration
 
-Create a local `.env` file. Replace placeholders with your own credentials; do not commit secrets.
+Create a local `.env` file. Replace placeholders with your own credentials.
 
 ```dotenv
 MANATEES_APP_URL=https://<your-public-frontend-host>

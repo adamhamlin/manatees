@@ -32,7 +32,7 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgresql://fallon:${PGPASSWORD?:Must set PGPASSWORD in environment}@db:5432/manatees?schema=app
-    command: sh -c 'npx prisma migrate deploy --schema services/backend/prisma/schema.prisma && npm start --workspace @manatees/backend'
+    command: sh -c 'cd services/backend && npm run deploy-db && npm start'
     ports:
       - '3456:3456'
     depends_on:
